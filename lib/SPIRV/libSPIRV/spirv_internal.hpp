@@ -68,14 +68,11 @@ enum InternalOp {
   IOpCooperativeMatrixStoreCheckedINTEL = 6194,
   IOpCooperativeMatrixConstructCheckedINTEL = 6195,
   IOpTypeTaskSequenceINTEL = 6199,
-  IOpClampConvertFToFINTEL = 6216, // old op, for backward compatibility
-  IOpStochasticRoundFToFINTEL = 6217,
+  IOpClampConvertFToFINTEL = 6216,         // old op, for backward compatibility
   IOpClampStochasticRoundFToFINTEL = 6218, // old op, for backward compatibility
-  IOpClampStochasticRoundFToSINTEL = 6219,
   IOpCooperativeMatrixLoadOffsetINTEL = 6239,
   IOpCooperativeMatrixStoreOffsetINTEL = 6240,
   IOpSubgroupScaledMatrixMultiplyAccumulateINTEL = 6264,
-  IOpClampConvertFToSINTEL = 6424,
   IOpMaskedGatherINTEL = 6428,
   IOpMaskedScatterINTEL = 6429,
   IOpJointMatrixGetElementCoordINTEL = 6440,
@@ -105,8 +102,6 @@ enum InternalCapability {
   ICapabilityCooperativeMatrixCheckedInstructionsINTEL = 6192,
   ICapabilityFloat4E2M1INTEL = 6212,
   ICapabilityFloat4E2M1CooperativeMatrixINTEL = 6213,
-  ICapabilityFloatConversionsFtoFINTEL = 6215,
-  ICapabilityFloatConversionsFtoSINTEL = 6216,
   ICapabilityCooperativeMatrixOffsetInstructionsINTEL = 6238,
   ICapabilitySubgroupScaledMatrixMultiplyAccumulateINTEL = 6263,
   ICapabilityCooperativeMatrixPrefetchINTEL = 6411,
@@ -205,13 +200,8 @@ _SPIRV_OP(Op, FSigmoidINTEL)
 _SPIRV_OP(Capability, Float4E2M1INTEL)
 _SPIRV_OP(Capability, Float4E2M1CooperativeMatrixINTEL)
 
-_SPIRV_OP(Capability, FloatConversionsFtoFINTEL)
 _SPIRV_OP(Op, ClampConvertFToFINTEL)
-_SPIRV_OP(Op, StochasticRoundFToFINTEL)
 _SPIRV_OP(Op, ClampStochasticRoundFToFINTEL)
-_SPIRV_OP(Capability, FloatConversionsFtoSINTEL)
-_SPIRV_OP(Op, ClampConvertFToSINTEL)
-_SPIRV_OP(Op, ClampStochasticRoundFToSINTEL)
 
 _SPIRV_OP(Capability, SubgroupScaledMatrixMultiplyAccumulateINTEL)
 _SPIRV_OP(Op, SubgroupScaledMatrixMultiplyAccumulateINTEL)
