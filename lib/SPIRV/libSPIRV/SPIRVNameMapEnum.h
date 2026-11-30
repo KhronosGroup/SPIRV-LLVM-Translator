@@ -707,10 +707,8 @@ template <> inline void SPIRVMap<Capability, std::string>::init() {
   add(internal::CapabilityFloat4E2M1CooperativeMatrixINTEL,
       "Float4E2M1CooperativeMatrixINTEL");
   add(CapabilityFloat4EXT, "Float4EXT");
-  add(internal::CapabilityFloatConversionsFtoFINTEL,
-      "FloatConversionsFtoFINTEL");
-  add(internal::CapabilityFloatConversionsFtoSINTEL,
-      "FloatConversionsFtoSINTEL");
+  add(CapabilityFloatConversionsFToFINTEL, "FloatConversionsFToFINTEL");
+  add(CapabilityFloatConversionsFToSINTEL, "FloatConversionsFToSINTEL");
   add(CapabilityAtomicInt16CompareExchangeINTEL,
       "AtomicInt16CompareExchangeINTEL");
   add(CapabilityInt16AtomicsINTEL, "Int16AtomicsINTEL");
