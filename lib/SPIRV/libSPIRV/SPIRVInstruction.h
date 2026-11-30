@@ -2607,7 +2607,7 @@ public:
 
   SPIRVCapVec getRequiredCapability() const override {
     if (isDeviceBarrier()) {
-      return getVec(internal::CapabilityDeviceBarrierINTEL);
+      return getVec(CapabilityDeviceBarrierINTEL);
     }
     return SPIRVInstruction::getRequiredCapability();
   }
