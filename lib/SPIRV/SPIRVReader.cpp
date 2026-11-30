@@ -1094,10 +1094,10 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
     CO = IsExt ? Instruction::ZExt : Instruction::Trunc;
     break;
   case internal::OpClampConvertFToFINTEL:
-  case internal::OpClampConvertFToSINTEL:
-  case internal::OpStochasticRoundFToFINTEL:
+  case OpClampConvertFToSINTEL:
+  case OpStochasticRoundFToFINTEL:
   case internal::OpClampStochasticRoundFToFINTEL:
-  case internal::OpClampStochasticRoundFToSINTEL:
+  case OpClampStochasticRoundFToSINTEL:
   case OpConvertSToF:
   case OpConvertFToS:
   case OpConvertUToF:
@@ -1112,10 +1112,9 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
         OC == internal::OpClampStochasticRoundFToFINTEL;
     // These opcodes accept no explicit FPRoundingMode.
     // Nothing else is restricted here.
-    if (OC == internal::OpClampConvertFToSINTEL ||
-        OC == internal::OpStochasticRoundFToFINTEL ||
+    if (OC == OpClampConvertFToSINTEL || OC == OpStochasticRoundFToFINTEL ||
         OC == internal::OpClampStochasticRoundFToFINTEL ||
-        OC == internal::OpClampStochasticRoundFToSINTEL)
+        OC == OpClampStochasticRoundFToSINTEL)
       BM->getErrorLog().checkError(
           !BC->hasFPRoundingMode(), SPIRVEC_InvalidInstruction,
           "FPRoundingMode: not supported on this conversion.\n");
@@ -1150,7 +1149,7 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
       } else if (HasSaturatedFP8Decor) {
         BM->getErrorLog().checkError(
             (OC == OpFConvert || OC == OpConvertSToF || OC == OpConvertUToF ||
-             OC == internal::OpStochasticRoundFToFINTEL) &&
+             OC == OpStochasticRoundFToFINTEL) &&
                 (DstEnc == FPEncodingWrap::E4M3 ||
                  DstEnc == FPEncodingWrap::E5M2),
             SPIRVEC_InvalidInstruction,
@@ -1169,9 +1168,9 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
         if (OC == internal::OpClampConvertFToFINTEL)
           LookupOC = OpFConvert;
         else if (OC == internal::OpClampStochasticRoundFToFINTEL)
-          LookupOC = internal::OpStochasticRoundFToFINTEL;
+          LookupOC = OpStochasticRoundFToFINTEL;
         FPEncodingWrap LookupDstEnc = DstEnc;
-        if (LookupOC == internal::OpStochasticRoundFToFINTEL &&
+        if (LookupOC == OpStochasticRoundFToFINTEL &&
             DstEnc == FPEncodingWrap::E2M1INTEL)
           LookupDstEnc = FPEncodingWrap::E2M1;
         FPConversionDesc FPDesc = {SrcEnc, LookupDstEnc, LookupOC,
@@ -1185,9 +1184,9 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
         BuiltinFuncMangleInfo Info;
         std::string MangledName;
         // Translate additional Ops for stochastic conversions.
-        if (OC == internal::OpStochasticRoundFToFINTEL ||
+        if (OC == OpStochasticRoundFToFINTEL ||
             OC == internal::OpClampStochasticRoundFToFINTEL ||
-            OC == internal::OpClampStochasticRoundFToSINTEL) {
+            OC == OpClampStochasticRoundFToSINTEL) {
           // Seed.
           Ops.emplace_back(transValue(SPVOps[1], F, BB, true));
           OpsTys.emplace_back(Ops[1]->getType());
@@ -1225,7 +1224,7 @@ Value *SPIRVToLLVM::transConvertInst(SPIRVValue *BV, Function *F,
     // equivalent. For fp4/fp8/int4 types, they are handled via the
     // __builtin_spirv path above. For the remaining types they are emitted as
     // an __spirv_<OpName>_R<type> builtin call.
-    if (OC == internal::OpStochasticRoundFToFINTEL || IsOldConvertFToFOp)
+    if (OC == OpStochasticRoundFToFINTEL || IsOldConvertFToFOp)
       return mapValue(BV, transSPIRVBuiltinFromInst(
                               static_cast<SPIRVInstruction *>(BV), BB));
 
@@ -4236,9 +4235,9 @@ Instruction *SPIRVToLLVM::transSPIRVBuiltinFromInst(SPIRVInstruction *BI,
   case internal::OpTaskSequenceCreateINTEL:
   case internal::OpConvertHandleToImageINTEL:
   case internal::OpConvertHandleToSampledImageINTEL:
-  case internal::OpClampConvertFToSINTEL:
-  case internal::OpStochasticRoundFToFINTEL:
-  case internal::OpClampStochasticRoundFToSINTEL:
+  case OpClampConvertFToSINTEL:
+  case OpStochasticRoundFToFINTEL:
+  case OpClampStochasticRoundFToSINTEL:
   case OpSubgroupBitcastShuffleINTEL:
   // Old opcodes, for backward compatibility.
   case internal::OpClampConvertFToFINTEL:
