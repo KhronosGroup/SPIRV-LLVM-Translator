@@ -350,6 +350,7 @@ template <> inline void SPIRVMap<BuiltIn, std::string>::init() {
   add(BuiltInSMIDNV, "BuiltInSMIDNV");
   add(BuiltInCullMaskKHR, "BuiltInCullMaskKHR");
   add(BuiltInMax, "BuiltInMax");
+  add(BuiltInDeviceBarrierValidINTEL, "BuiltInDeviceBarrierValidINTEL");
   add(BuiltInDeviceBarrierExecutionValidINTEL,
       "BuiltInDeviceBarrierExecutionValidINTEL");
   add(internal::BuiltInSubDeviceIDINTEL, "BuiltInSubDeviceIDINTEL");
