@@ -61,6 +61,7 @@
 #include "llvm/ADT/SmallVectorExtras.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Analysis/LoopInfo.h"
+#include "llvm/Analysis/VectorUtils.h"
 #include "llvm/BinaryFormat/Dwarf.h"
 #include "llvm/IR/AttributeMask.h"
 #include "llvm/IR/Constants.h"
@@ -2652,6 +2653,14 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
         }
         if (!is_contained(Elems, nullptr))
           return mapValue(BV, ConstantVector::get(Elems));
+      }
+
+      Type *FirstTy = Constituents.front()->getType();
+      if (Constituents.size() > 1 && FirstTy->isVectorTy() &&
+          all_of(Constituents,
+                 [FirstTy](Value *C) { return C->getType() == FirstTy; })) {
+        IRBuilder<> Builder(BB);
+        return mapValue(BV, concatenateVectors(Builder, Constituents));
       }
 
       auto *VT = cast<FixedVectorType>(transType(CC->getType()));

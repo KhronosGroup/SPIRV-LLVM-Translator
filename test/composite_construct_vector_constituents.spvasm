@@ -9,15 +9,14 @@
 ; RUN: FileCheck < %t.rev.ll %s
 
 ; CHECK-LABEL: define spir_func <4 x i32> @two_vectors(<2 x i32> %[[#A:]], <2 x i32> %[[#B:]])
-; CHECK: %[[#A0:]] = extractelement <2 x i32> %[[#A]], i32 0
-; CHECK: %[[#V0:]] = insertelement <4 x i32> poison, i32 %[[#A0]], i32 0
-; CHECK: %[[#A1:]] = extractelement <2 x i32> %[[#A]], i32 1
-; CHECK: %[[#V1:]] = insertelement <4 x i32> %[[#V0]], i32 %[[#A1]], i32 1
-; CHECK: %[[#B0:]] = extractelement <2 x i32> %[[#B]], i32 0
-; CHECK: %[[#V2:]] = insertelement <4 x i32> %[[#V1]], i32 %[[#B0]], i32 2
-; CHECK: %[[#B1:]] = extractelement <2 x i32> %[[#B]], i32 1
-; CHECK: %[[#V3:]] = insertelement <4 x i32> %[[#V2]], i32 %[[#B1]], i32 3
-; CHECK: ret <4 x i32> %[[#V3]]
+; CHECK: %[[#V:]] = shufflevector <2 x i32> %[[#A]], <2 x i32> %[[#B]], <4 x i32> <i32 0, i32 1, i32 2, i32 3>
+; CHECK: ret <4 x i32> %[[#V]]
+
+; CHECK-LABEL: define spir_func <8 x i32> @four_vectors(<2 x i32> %[[#P:]], <2 x i32> %[[#Q:]], <2 x i32> %[[#R:]], <2 x i32> %[[#T:]])
+; CHECK: %[[#PQ:]] = shufflevector <2 x i32> %[[#P]], <2 x i32> %[[#Q]], <4 x i32> <i32 0, i32 1, i32 2, i32 3>
+; CHECK: %[[#RT:]] = shufflevector <2 x i32> %[[#R]], <2 x i32> %[[#T]], <4 x i32> <i32 0, i32 1, i32 2, i32 3>
+; CHECK: %[[#PQRT:]] = shufflevector <4 x i32> %[[#PQ]], <4 x i32> %[[#RT]], <8 x i32> <i32 0, i32 1, i32 2, i32 3, i32 4, i32 5, i32 6, i32 7>
+; CHECK: ret <8 x i32> %[[#PQRT]]
 
 ; CHECK-LABEL: define spir_func <3 x i32> @scalar_and_vector(i32 %[[#S:]], <2 x i32> %[[#C:]])
 ; CHECK: %[[#W0:]] = insertelement <3 x i32> poison, i32 %[[#S]], i32 0
@@ -32,15 +31,16 @@
 
 ; Constant expression constituents cannot be split into constant elements.
 ; CHECK-LABEL: define spir_func <4 x i32> @constant_expr_vectors()
-; CHECK-COUNT-4: insertelement <4 x i32>
-; CHECK: ret <4 x i32>
+; CHECK-NEXT: ret <4 x i32> <i32 extractelement ({{.*}}, i32 0), i32 extractelement ({{.*}}, i32 1), i32 extractelement ({{.*}}, i32 0), i32 extractelement ({{.*}}, i32 1)>
 
                OpCapability Addresses
                OpCapability Linkage
                OpCapability Kernel
                OpCapability Int64
+               OpCapability Vector16
                OpMemoryModel Physical64 OpenCL
                OpDecorate %two_vectors LinkageAttributes "two_vectors" Export
+               OpDecorate %four_vectors LinkageAttributes "four_vectors" Export
                OpDecorate %scalar_and_vector LinkageAttributes "scalar_and_vector" Export
                OpDecorate %constant_vectors LinkageAttributes "constant_vectors" Export
                OpDecorate %constant_expr_vectors LinkageAttributes "constant_expr_vectors" Export
@@ -52,12 +52,14 @@
      %v2uint = OpTypeVector %uint 2
      %v3uint = OpTypeVector %uint 3
      %v4uint = OpTypeVector %uint 4
+     %v8uint = OpTypeVector %uint 8
       %c_1_2 = OpConstantComposite %v2uint %uint_1 %uint_2
 %_ptr_CrossWorkgroup_uint = OpTypePointer CrossWorkgroup %uint
           %g = OpVariable %_ptr_CrossWorkgroup_uint CrossWorkgroup %uint_0
          %pi = OpSpecConstantOp %ulong ConvertPtrToU %g
          %bc = OpSpecConstantOp %v2uint Bitcast %pi
      %fn_4_2 = OpTypeFunction %v4uint %v2uint %v2uint
+     %fn_8_2 = OpTypeFunction %v8uint %v2uint %v2uint %v2uint %v2uint
      %fn_3_s = OpTypeFunction %v3uint %uint %v2uint
        %fn_4 = OpTypeFunction %v4uint
 %two_vectors = OpFunction %v4uint None %fn_4_2
@@ -66,6 +68,15 @@
          %e1 = OpLabel
          %r1 = OpCompositeConstruct %v4uint %a %b
                OpReturnValue %r1
+               OpFunctionEnd
+%four_vectors = OpFunction %v8uint None %fn_8_2
+          %p = OpFunctionParameter %v2uint
+          %q = OpFunctionParameter %v2uint
+          %r = OpFunctionParameter %v2uint
+          %t = OpFunctionParameter %v2uint
+         %e4 = OpLabel
+         %r4 = OpCompositeConstruct %v8uint %p %q %r %t
+               OpReturnValue %r4
                OpFunctionEnd
 %scalar_and_vector = OpFunction %v3uint None %fn_3_s
           %s = OpFunctionParameter %uint
