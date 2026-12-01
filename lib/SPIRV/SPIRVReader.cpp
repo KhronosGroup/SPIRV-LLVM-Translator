@@ -2650,7 +2650,8 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
             Elems.push_back(C);
           }
         }
-        return mapValue(BV, ConstantVector::get(Elems));
+        if (!is_contained(Elems, nullptr))
+          return mapValue(BV, ConstantVector::get(Elems));
       }
 
       auto *VT = cast<FixedVectorType>(transType(CC->getType()));

@@ -30,20 +30,33 @@
 ; CHECK-LABEL: define spir_func <4 x i32> @constant_vectors()
 ; CHECK: ret <4 x i32> <i32 1, i32 2, i32 1, i32 2>
 
+; Constant expression constituents cannot be split into constant elements.
+; CHECK-LABEL: define spir_func <4 x i32> @constant_expr_vectors()
+; CHECK-COUNT-4: insertelement <4 x i32>
+; CHECK: ret <4 x i32>
+
                OpCapability Addresses
                OpCapability Linkage
                OpCapability Kernel
+               OpCapability Int64
                OpMemoryModel Physical64 OpenCL
                OpDecorate %two_vectors LinkageAttributes "two_vectors" Export
                OpDecorate %scalar_and_vector LinkageAttributes "scalar_and_vector" Export
                OpDecorate %constant_vectors LinkageAttributes "constant_vectors" Export
+               OpDecorate %constant_expr_vectors LinkageAttributes "constant_expr_vectors" Export
        %uint = OpTypeInt 32 0
+      %ulong = OpTypeInt 64 0
+     %uint_0 = OpConstant %uint 0
      %uint_1 = OpConstant %uint 1
      %uint_2 = OpConstant %uint 2
      %v2uint = OpTypeVector %uint 2
      %v3uint = OpTypeVector %uint 3
      %v4uint = OpTypeVector %uint 4
       %c_1_2 = OpConstantComposite %v2uint %uint_1 %uint_2
+%_ptr_CrossWorkgroup_uint = OpTypePointer CrossWorkgroup %uint
+          %g = OpVariable %_ptr_CrossWorkgroup_uint CrossWorkgroup %uint_0
+         %pi = OpSpecConstantOp %ulong ConvertPtrToU %g
+         %bc = OpSpecConstantOp %v2uint Bitcast %pi
      %fn_4_2 = OpTypeFunction %v4uint %v2uint %v2uint
      %fn_3_s = OpTypeFunction %v3uint %uint %v2uint
        %fn_4 = OpTypeFunction %v4uint
@@ -65,4 +78,9 @@
          %e3 = OpLabel
          %r3 = OpCompositeConstruct %v4uint %c_1_2 %c_1_2
                OpReturnValue %r3
+               OpFunctionEnd
+%constant_expr_vectors = OpFunction %v4uint None %fn_4
+         %e5 = OpLabel
+         %r5 = OpCompositeConstruct %v4uint %bc %bc
+               OpReturnValue %r5
                OpFunctionEnd
