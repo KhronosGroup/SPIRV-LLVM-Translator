@@ -12,10 +12,10 @@
 target datalayout = "e-i64:64-v16:16-v24:32-v32:32-v48:64-v96:128-v192:256-v256:256-v512:512-v1024:1024-n8:16:32:64"
 target triple = "spir64-unknown-unknown"
 
-; CHECK-SPIRV-DAG: Capability Int16
-; CHECK-SPIRV-DAG: Capability AtomicInt16CompareExchangeINTEL
-; CHECK-SPIRV-DAG: Extension "SPV_INTEL_16bit_atomics"
+; CHECK-SPIRV: Capability Int16
+; CHECK-SPIRV: Capability AtomicInt16CompareExchangeINTEL
 ; CHECK-SPIRV-NOT: Capability Int16AtomicsINTEL
+; CHECK-SPIRV: Extension "SPV_INTEL_16bit_atomics"
 
 ; CHECK-SPIRV: TypeInt [[SHORT:[0-9]+]] 16 0
 
