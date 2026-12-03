@@ -3129,9 +3129,10 @@ public:
     if (hasType()) {
       if (getType()->isTypeInt(64))
         return {CapabilityInt64Atomics};
-      if (Module->isAllowedToUseExtension(
-              ExtensionID::SPV_INTEL_16bit_atomics) &&
-          isInt16Atomic())
+      if ((Module->isAllowedToUseExtension(
+               ExtensionID::SPV_INTEL_16bit_atomics) &&
+           isInt16Atomic()) ||
+          isBFloat16Atomic())
         return {CapabilityInt16AtomicsINTEL};
     }
     return {};
@@ -3235,11 +3236,8 @@ public:
     if (getType()->isTypeVector() &&
         getType()->getVectorComponentType()->isTypeFloat(16))
       return {CapabilityAtomicFloat16VectorNV};
-    if (getType()->isTypeFloat(16, FPEncodingBFloat16KHR)) {
-      if (Module->isAllowedToUseExtension(ExtensionID::SPV_INTEL_16bit_atomics))
-        return {CapabilityAtomicBFloat16AddINTEL};
-      return {};
-    }
+    if (getType()->isTypeFloat(16, FPEncodingBFloat16KHR))
+      return {CapabilityAtomicBFloat16AddINTEL};
     if (getType()->isTypeFloat(16))
       return {CapabilityAtomicFloat16AddEXT};
     if (getType()->isTypeFloat(32))
@@ -3265,11 +3263,8 @@ public:
     if (getType()->isTypeVector() &&
         getType()->getVectorComponentType()->isTypeFloat(16))
       return {CapabilityAtomicFloat16VectorNV};
-    if (getType()->isTypeFloat(16, FPEncodingBFloat16KHR)) {
-      if (Module->isAllowedToUseExtension(ExtensionID::SPV_INTEL_16bit_atomics))
-        return {CapabilityAtomicBFloat16MinMaxINTEL};
-      return {};
-    }
+    if (getType()->isTypeFloat(16, FPEncodingBFloat16KHR))
+      return {CapabilityAtomicBFloat16MinMaxINTEL};
     if (getType()->isTypeFloat(16))
       return {CapabilityAtomicFloat16MinMaxEXT};
     if (getType()->isTypeFloat(32))
