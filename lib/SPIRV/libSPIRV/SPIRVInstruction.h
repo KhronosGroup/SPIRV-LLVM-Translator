@@ -3213,13 +3213,12 @@ public:
     SPIRVType *ValueTy = getOperand(ValueOperandIndex)->getType();
     if (ValueTy->isTypeInt(64)) {
       Module->addCapability(CapabilityInt64Atomics);
+    } else if (ValueTy->isTypeFloat(16, FPEncodingBFloat16KHR)) {
+      Module->addCapability(CapabilityAtomicBFloat16LoadStoreINTEL);
     } else if (Module->isAllowedToUseExtension(
-                   ExtensionID::SPV_INTEL_16bit_atomics)) {
-      if (ValueTy->isTypeFloat(16, FPEncodingBFloat16KHR)) {
-        Module->addCapability(CapabilityAtomicBFloat16LoadStoreINTEL);
-      } else if (ValueTy->isTypeInt(16)) {
-        Module->addCapability(CapabilityAtomicInt16CompareExchangeINTEL);
-      }
+                   ExtensionID::SPV_INTEL_16bit_atomics) &&
+               ValueTy->isTypeInt(16)) {
+      Module->addCapability(CapabilityAtomicInt16CompareExchangeINTEL);
     }
   }
 };
