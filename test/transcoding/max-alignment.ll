@@ -2,7 +2,6 @@
 ; alignments as 32-bit literals. Check that they are clamped to 2^31 instead of
 ; truncated to 0. InferAlignment gives accesses of null that alignment.
 
-; Textual IR, because the bitcode reader drops align 4294967296 attributes.
 ; RUN: llvm-spirv %s --spirv-ext=+SPV_INTEL_masked_gather_scatter -o %t.spv
 ; RUN: spirv-val %t.spv
 ; RUN: llvm-spirv %t.spv -to-text -o - | FileCheck %s --check-prefix=CHECK-SPIRV
@@ -33,6 +32,13 @@ define spir_func void @scalar() {
 define spir_func void @memcpy(ptr addrspace(1) %dst, ptr addrspace(1) %src, i64 %n) {
   call void @llvm.memcpy.p1.p1.i64(ptr addrspace(1) align 4294967296 %dst, ptr addrspace(1) align 4294967296 %src, i64 %n, i1 false)
   call void @llvm.memcpy.p1.p1.i64(ptr addrspace(1) align 4294967296 %dst, ptr addrspace(1) align 4 %src, i64 %n, i1 false)
+  ret void
+}
+
+; CHECK-SPIRV: Store [[#]] [[#]] 2 2147483648
+; CHECK-LLVM: store [16 x i8] zeroinitializer, ptr addrspace(1) %{{.*}}, align 2147483648
+define spir_func void @memset(ptr addrspace(1) %dst) {
+  call void @llvm.memset.p1.i64(ptr addrspace(1) align 4294967296 %dst, i8 0, i64 16, i1 false)
   ret void
 }
 
