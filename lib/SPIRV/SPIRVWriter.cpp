@@ -606,6 +606,8 @@ SPIRVType *LLVMToSPIRVBase::transType(Type *T) {
         return mapType(T, BM->addQueueType());
       case OpTypeDeviceEvent:
         return mapType(T, BM->addDeviceEventType());
+      case OpTypePipeStorage:
+        return mapType(T, BM->addPipeStorageType());
       case OpTypeBufferSurfaceINTEL: {
         ArrayRef<unsigned> Ops = TargetTy->int_params();
         return mapType(T, BM->addBufferSurfaceINTELType(CastAccess(Ops[0])));
@@ -4253,6 +4255,7 @@ bool LLVMToSPIRVBase::isKnownIntrinsic(Intrinsic::ID Id) {
   case Intrinsic::nearbyint:
   case Intrinsic::pow:
   case Intrinsic::powi:
+  case Intrinsic::ptrmask:
   case Intrinsic::rint:
   case Intrinsic::round:
   case Intrinsic::roundeven:
@@ -4305,6 +4308,9 @@ bool LLVMToSPIRVBase::isKnownIntrinsic(Intrinsic::ID Id) {
   case Intrinsic::umulh:
   case Intrinsic::smul_fix:
   case Intrinsic::umul_fix:
+  case Intrinsic::sadd_with_overflow:
+  case Intrinsic::ssub_with_overflow:
+  case Intrinsic::smul_with_overflow:
   case Intrinsic::arithmetic_fence:
   case Intrinsic::masked_gather:
   case Intrinsic::masked_scatter:
@@ -4490,8 +4496,7 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
       Align AlignVal = *DestAlignVal;
       MemoryAccess[0] |= MemoryAccessAlignedMask;
       if (auto *MTI = dyn_cast<MemCpyInst>(MI)) {
-        MaybeAlign SourceAlignVal = MTI->getSourceAlign();
-        assert(SourceAlignVal && "Missed Source alignment!");
+        MaybeAlign SourceAlignVal = MTI->getSourceAlign().valueOrOne();
 
         // In a case when alignment of source differs from dest one
         // we either preserve both (allowed since SPIR-V 1.4), or the least
@@ -5134,6 +5139,52 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
     return BM->addBinaryInst(OpISubBorrow, transType(II->getType()),
                              transValue(II->getArgOperand(0), BB),
                              transValue(II->getArgOperand(1), BB), BB);
+  }
+  case Intrinsic::sadd_with_overflow:
+  case Intrinsic::ssub_with_overflow:
+  case Intrinsic::smul_with_overflow: {
+    Type *OpLLVMTy = II->getArgOperand(0)->getType();
+    if (!BM->getErrorLog().checkError(!OpLLVMTy->isIntOrIntVectorTy(1),
+                                      SPIRVEC_InvalidFunctionCall, II,
+                                      "i1 operands are not supported."))
+      return nullptr;
+    SPIRVType *OpTy = transType(OpLLVMTy);
+    SPIRVType *FlagTy =
+        transType(cast<StructType>(II->getType())->getElementType(1));
+    SPIRVValue *A = transValue(II->getArgOperand(0), BB);
+    SPIRVValue *B = transValue(II->getArgOperand(1), BB);
+    SPIRVValue *Res = nullptr;
+    SPIRVValue *Overflow = nullptr;
+    if (IID == Intrinsic::smul_with_overflow) {
+      // Overflow iff the high half is not the sign extension of the low half.
+      SPIRVValue *Ext = BM->addBinaryInst(
+          OpSMulExtended, transType(StructType::get(OpLLVMTy, OpLLVMTy)), A, B,
+          BB);
+      Res = BM->addCompositeExtractInst(OpTy, Ext, {0}, BB);
+      SPIRVValue *High = BM->addCompositeExtractInst(OpTy, Ext, {1}, BB);
+      SPIRVValue *Sign = BM->addBinaryInst(
+          OpShiftRightArithmetic, OpTy, Res,
+          transValue(
+              ConstantInt::get(OpLLVMTy, OpLLVMTy->getScalarSizeInBits() - 1),
+              BB),
+          BB);
+      Overflow = BM->addCmpInst(OpINotEqual, FlagTy, High, Sign, BB);
+    } else {
+      // Overflow iff sign of (A^Res)&(B^Res) (add), (A^B)&(A^Res) (sub) is set.
+      bool IsAdd = IID == Intrinsic::sadd_with_overflow;
+      Res = BM->addBinaryInst(IsAdd ? OpIAdd : OpISub, OpTy, A, B, BB);
+      SPIRVValue *X1 =
+          BM->addBinaryInst(OpBitwiseXor, OpTy, A, IsAdd ? Res : B, BB);
+      SPIRVValue *X2 =
+          BM->addBinaryInst(OpBitwiseXor, OpTy, IsAdd ? B : A, Res, BB);
+      SPIRVValue *And = BM->addBinaryInst(OpBitwiseAnd, OpTy, X1, X2, BB);
+      Overflow =
+          BM->addCmpInst(OpSLessThan, FlagTy, And,
+                         transValue(Constant::getNullValue(OpLLVMTy), BB), BB);
+    }
+    SPIRVValue *Struct = BM->addCompositeInsertInst(
+        Res, BM->addUndef(transType(II->getType())), {0}, BB);
+    return BM->addCompositeInsertInst(Overflow, Struct, {1}, BB);
   }
   case Intrinsic::vector_reduce_add:
   case Intrinsic::vector_reduce_mul:
