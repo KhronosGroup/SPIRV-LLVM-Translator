@@ -34,6 +34,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include <cstdint>
+
 namespace NonSemanticIGCA {
 enum Instruction { TargetArchitecture = 1 };
 
