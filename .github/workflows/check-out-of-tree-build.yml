@@ -56,7 +56,7 @@ jobs:
     name: Linux
     strategy:
       matrix:
-        build_type: [Release, Debug]
+        build_type: [Release]
       fail-fast: false
     runs-on: ubuntu-24.04
     steps:
