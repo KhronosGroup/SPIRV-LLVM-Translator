@@ -1086,10 +1086,12 @@ public:
     assert(WordCount == Pairs.size() + FixedWordCount);
     assert(OpCode == OC);
     assert(Pairs.size() % 2 == 0);
+#ifndef NDEBUG
     foreachPair([this](SPIRVValue *IncomingV, SPIRVBasicBlock *IncomingBB) {
       assert(IncomingV->isForward() || IncomingV->getType() == Type);
       assert(IncomingBB->isBasicBlock() || IncomingBB->isForward());
     });
+#endif
     SPIRVInstruction::validate();
   }
 
@@ -1364,9 +1366,11 @@ public:
     assert(WordCount == Pairs.size() + FixedWordCount);
     assert(OpCode == OC);
     assert(Pairs.size() % getPairSize() == 0);
+#ifndef NDEBUG
     foreachPair([=](LiteralTy Literals, SPIRVBasicBlock *BB) {
       assert(BB->isBasicBlock() || BB->isForward());
     });
+#endif
     SPIRVInstruction::validate();
   }
 
@@ -2230,10 +2234,11 @@ protected:
     size_t TypeOpCode = this->getType()->getOpCode();
     switch (TypeOpCode) {
     case OpTypeVector:
-    case OpTypeVectorIdEXT:
-      assert(Constituents.size() > 1 &&
+      assert((Constituents.size() > 1 ||
+              Module->hasCapability(CapabilityLongVectorEXT)) &&
              "There must be at least two Constituent operands in vector");
       break;
+    case OpTypeVectorIdEXT:
     case OpTypeArray:
     case OpTypeStruct:
     case OpTypeCooperativeMatrixKHR:
