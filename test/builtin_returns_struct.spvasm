@@ -3,8 +3,8 @@
 ; RUN: spirv-val %t.spv
 ; RUN: llvm-spirv -r -o - %t.spv | llvm-dis | FileCheck %s
 ; RUN: llvm-spirv -r --spirv-target-env=SPV-IR -o - %t.spv | llvm-dis | FileCheck %s
-; RUN: sed -e 's/OpenCL_CPP 100000/OpenCL_CPP 202100000/' %s | spirv-as --target-env spv1.0 - -o %t.cpp2021.spv
-; RUN: llvm-spirv -r --spirv-target-env=SPV-IR -o - %t.cpp2021.spv | llvm-dis | FileCheck %s
+; RUN: sed -e 's/OpenCL_CPP 100000/OpenCL_CPP 201000/' %s | spirv-as --target-env spv1.0 - -o %t.cpp21.spv
+; RUN: llvm-spirv -r --spirv-target-env=SPV-IR -o - %t.cpp21.spv | llvm-dis | FileCheck %s
 
                OpCapability Kernel
                OpCapability Addresses
