@@ -1,0 +1,51 @@
+; SPV_EXT_long_vector removes the two-constituent minimum of OpCompositeConstruct
+; for vectors: a single scalar gives a one-component vector, both for
+; OpTypeVector and OpTypeVectorIdEXT.
+
+; RUN: llvm-spirv -spirv-text -r %s -o - | llvm-dis | FileCheck %s
+
+; CHECK-LABEL: define spir_func <1 x i32> @from_scalar(i32 %[[#S:]])
+; CHECK: %[[#R:]] = insertelement <1 x i32> poison, i32 %[[#S]], i32 0
+; CHECK: ret <1 x i32> %[[#R]]
+
+; CHECK-LABEL: define spir_func <1 x i32> @from_scalar_id(i32 %[[#S:]])
+; CHECK: %[[#R:]] = insertelement <1 x i32> poison, i32 %[[#S]], i32 0
+; CHECK: ret <1 x i32> %[[#R]]
+
+119734787 66304 458752 15 0
+2 Capability Addresses
+2 Capability Linkage
+2 Capability Kernel
+2 Capability LongVectorEXT
+6 Extension "SPV_EXT_long_vector"
+3 MemoryModel 2 2
+3 Source 3 102000
+5 Name 1 "from_scalar"
+6 Name 2 "from_scalar_id"
+
+7 Decorate 1 LinkageAttributes "from_scalar" Export
+8 Decorate 2 LinkageAttributes "from_scalar_id" Export
+4 TypeInt 3 32 0
+4 Constant 3 4 1
+4 TypeVector 5 3 1
+4 TypeVectorIdEXT 6 3 4
+4 TypeFunction 7 5 3
+4 TypeFunction 8 6 3
+
+5 Function 5 1 0 7
+3 FunctionParameter 3 9
+
+2 Label 10
+4 CompositeConstruct 5 11 9
+2 ReturnValue 11
+
+1 FunctionEnd
+
+5 Function 6 2 0 8
+3 FunctionParameter 3 12
+
+2 Label 13
+4 CompositeConstruct 6 14 12
+2 ReturnValue 14
+
+1 FunctionEnd
