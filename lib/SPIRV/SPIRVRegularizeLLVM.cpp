@@ -43,6 +43,7 @@
 #include "libSPIRV/SPIRVDebug.h"
 
 #include "llvm/ADT/StringExtras.h" // llvm::isDigit
+#include "llvm/Analysis/TargetTransformInfo.h"
 #include "llvm/CodeGen/IntrinsicLowering.h"
 #include "llvm/Demangle/Demangle.h"
 #include "llvm/IR/IntrinsicInst.h"
@@ -125,7 +126,8 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
     auto *MemSet = IRB.CreateMemSet(Dest, Val, Len, MSI->getDestAlign(),
                                     MSI->isVolatile());
     IRB.CreateRetVoid();
-    expandMemSetAsLoop(cast<MemSetInst>(MemSet));
+    TargetTransformInfo TTI(M->getDataLayout());
+    expandMemSetAsLoop(cast<MemSetInst>(MemSet), TTI);
     MemSet->eraseFromParent();
     break;
   }
@@ -265,6 +267,21 @@ void SPIRVRegularizeLLVMBase::lowerFMinimumMaximum(IntrinsicInst *II) {
     Value *Uno = Builder.CreateFCmpUNO(X, Y);
     Res = Builder.CreateSelect(Uno, ConstantFP::getQNaN(Ty), Res);
   }
+  Res->takeName(II);
+  II->replaceAllUsesWith(Res);
+}
+
+void SPIRVRegularizeLLVMBase::lowerPtrMask(IntrinsicInst *II) {
+  // Not LangRef's GEP form: OpPtrAccessChain is UB outside the base array.
+  IRBuilder<> Builder(II);
+  Value *Ptr = II->getArgOperand(0);
+  Type *IntTy = M->getDataLayout().getIntPtrType(Ptr->getType());
+  Value *Mask = II->getArgOperand(1);
+  if (Mask->getType() != IntTy) // Keep bits above the mask width.
+    Mask =
+        Builder.CreateNot(Builder.CreateZExt(Builder.CreateNot(Mask), IntTy));
+  Value *Int = Builder.CreateAnd(Builder.CreatePtrToInt(Ptr, IntTy), Mask);
+  Value *Res = Builder.CreateIntToPtr(Int, Ptr->getType());
   Res->takeName(II);
   II->replaceAllUsesWith(Res);
 }
@@ -737,6 +754,9 @@ bool SPIRVRegularizeLLVMBase::regularize() {
             else if (II->getIntrinsicID() == Intrinsic::minimum ||
                      II->getIntrinsicID() == Intrinsic::maximum) {
               lowerFMinimumMaximum(II);
+              ToErase.push_back(II);
+            } else if (II->getIntrinsicID() == Intrinsic::ptrmask) {
+              lowerPtrMask(II);
               ToErase.push_back(II);
             } else if (II->getIntrinsicID() == Intrinsic::uadd_with_overflow) {
               BuiltinFuncMangleInfo Info;
