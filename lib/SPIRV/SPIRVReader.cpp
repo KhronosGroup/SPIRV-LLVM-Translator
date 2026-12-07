@@ -1911,7 +1911,7 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
     else if (!IsDecl &&
              (BS == SPIRVStorageClassKind::StorageClassCrossWorkgroup))
       Initializer = Constant::getNullValue(Ty);
-    else if (IsConst && !IsDecl)
+    else if (IsConst && !IsDecl && BS == StorageClassUniformConstant)
       Initializer = PoisonValue::get(Ty);
 
     LVar->setUnnamedAddr((IsConst && Ty->isArrayTy() &&
