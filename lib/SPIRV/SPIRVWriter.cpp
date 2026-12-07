@@ -3583,9 +3583,10 @@ bool LLVMToSPIRVBase::transBuiltinSet() {
 // Specifiers) operands of a NonSemantic.IGCA TargetArchitecture
 // instruction. Returns false if Value is not an IGCA target.
 //
-// The spelling matches upstream's device table (IntelGPUTargetParser.def),
-// but doesn't check the number or specifier combination against real
-// devices -- and neither is anything the NonSemantic.IGCA spec itself
+// The spelling is a superset of upstream's device table
+// (IntelGPUTargetParser.def), which only ever has one of "c"/"r" and
+// doesn't check the number or specifier combination against real
+// devices. Neither is anything the NonSemantic.IGCA spec itself
 // defines; that spec only describes the resulting operands.
 static bool decodeIGCALevel(StringRef Value, uint32_t &Architecture,
                             uint32_t &Specifiers) {
@@ -3597,18 +3598,23 @@ static bool decodeIGCALevel(StringRef Value, uint32_t &Architecture,
     return false;
   Value = Value.drop_front(Digits.size());
 
-  // "a" only follows "c" or "r" (igca_Nc/Nca/Nr/Nra); bare "a" alone is
-  // undefined by the spec and not a real spelling either way.
+  // "c"/"r" may appear in either order but not repeated; "a" only
+  // follows them. Bare "a" is undefined by the spec and not a real
+  // spelling either way.
   Specifiers = 0;
-  if (Value.consume_front("c")) {
-    Specifiers |= NonSemanticIGCA::Compute;
-    if (Value.consume_front("a"))
-      Specifiers |= NonSemanticIGCA::Exact;
-  } else if (Value.consume_front("r")) {
-    Specifiers |= NonSemanticIGCA::Render;
-    if (Value.consume_front("a"))
-      Specifiers |= NonSemanticIGCA::Exact;
-  }
+  auto ConsumeSpecifier = [&](StringRef Char, NonSemanticIGCA::Specifiers Bit) {
+    if ((Specifiers & Bit) || !Value.consume_front(Char))
+      return false;
+    Specifiers |= Bit;
+    return true;
+  };
+  // At most one "c" and one "r", so two passes suffice regardless of order.
+  for (int I = 0; I != 2; ++I)
+    if (!ConsumeSpecifier("c", NonSemanticIGCA::Compute) &&
+        !ConsumeSpecifier("r", NonSemanticIGCA::Render))
+      break;
+  if (Specifiers != 0 && Value.consume_front("a"))
+    Specifiers |= NonSemanticIGCA::Exact;
   return Value.empty();
 }
 

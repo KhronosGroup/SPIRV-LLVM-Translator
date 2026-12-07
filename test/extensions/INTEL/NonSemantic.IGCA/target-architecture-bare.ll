@@ -3,9 +3,9 @@
 ; RUN: llvm-spirv %s --spirv-igca-target=igca_60 -o %t.spv
 ; RUN: spirv-val %t.spv
 
-; A bare IGCA level (no "c"/"r"/"a" suffix) has no additional specifiers, so
-; per the NonSemantic.IGCA spec the optional Specifiers operand must be
-; omitted entirely rather than emitted as an explicit zero.
+; A bare IGCA level (no "c"/"r"/"a" suffix) has no additional specifiers,
+; so the translator omits the optional Specifiers operand rather than
+; emitting an explicit zero (the spec allows either).
 ; igca_60 (xe-cri) is a real "Core" (bare) target per IntelGPUTargetParser.def.
 ;
 ; The IGCA target comes only from the command line: without
