@@ -1997,8 +1997,12 @@ bool checkTypeForSPIRVExtendedInstLowering(IntrinsicInst *II, SPIRVModule *BM) {
       NumElems = VecTy->getNumElements();
       Ty = VecTy->getElementType();
     }
-    if (Ty->isBFloatTy() && BM->hasCapability(CapabilityBFloat16ArithmeticEXT))
+    if (Ty->isBFloatTy()) {
+      // The intrinsic can be the first bf16 arithmetic in the module, so add
+      // the capability here rather than expect an earlier instruction to.
+      BM->addCapability(CapabilityBFloat16ArithmeticEXT);
       return true;
+    }
     if ((!Ty->isFloatTy() && !Ty->isDoubleTy() && !Ty->isHalfTy()) ||
         (!BM->hasCapability(CapabilityVectorAnyINTEL) &&
          !BM->hasCapability(CapabilityLongVectorEXT) &&
