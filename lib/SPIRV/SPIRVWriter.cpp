@@ -330,7 +330,8 @@ static IntegerType *getSubByteIntPointee(SPIRVTypeScavenger &Scavenger,
   if (!PtrTy)
     return nullptr;
   auto *PointeeTy = dyn_cast<IntegerType>(PtrTy->getElementType());
-  if (!PointeeTy || PointeeTy->getBitWidth() >= 8 ||
+  if (!PointeeTy || PointeeTy->getBitWidth() == 1 ||
+      PointeeTy->getBitWidth() >= 8 ||
       PointeeTy->getBitWidth() >= AccessIntTy->getBitWidth())
     return nullptr;
   return PointeeTy;

@@ -861,8 +861,8 @@ Type *SPIRVTypeScavenger::getSubBytePointee(Value *Ptr, Type *AccessTy) {
   if (!AccessIntTy)
     return nullptr;
   // Only look at a type that is already deduced: deducing it here would type
-  // the pointer out of order and change how other values unify. The pointer is
-  // typed before its loads and stores, so this misses nothing.
+  // the pointer out of order and change how other values unify. A pointer
+  // typed later, e.g. a function argument, keeps the type from its uses.
   auto It = DeducedTypes.find(Ptr);
   if (It == DeducedTypes.end())
     return nullptr;
@@ -870,7 +870,8 @@ Type *SPIRVTypeScavenger::getSubBytePointee(Value *Ptr, Type *AccessTy) {
   if (!PtrTy)
     return nullptr;
   auto *PointeeTy = dyn_cast<IntegerType>(PtrTy->getElementType());
-  if (!PointeeTy || PointeeTy->getBitWidth() >= 8 ||
+  if (!PointeeTy || PointeeTy->getBitWidth() == 1 ||
+      PointeeTy->getBitWidth() >= 8 ||
       PointeeTy->getBitWidth() >= AccessIntTy->getBitWidth())
     return nullptr;
   return PointeeTy;
