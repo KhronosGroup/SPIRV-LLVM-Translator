@@ -32,6 +32,7 @@
 
 #include "LLVMSPIRVLib.h"
 #include "SPIRVError.h"
+#include "VectorComputeUtil.h"
 #include "libSPIRV/SPIRVDebug.h"
 
 #include "llvm/IR/InstVisitor.h"
@@ -152,7 +153,11 @@ void SPIRVLowerLLVMIntrinsicBase::visitIntrinsicInst(CallInst &I) {
   // the loaded module in ModuleText
   std::string SPIRVFuncName = IntrinsicName.str();
   std::replace(SPIRVFuncName.begin(), SPIRVFuncName.end(), '.', '_');
-  Function *F = Mod->getFunction(SPIRVFuncName);
+  bool IsVC = I.getFunction()->hasFnAttribute(kVCMetadata::VCFunction);
+  std::string HelperName = SPIRVFuncName;
+  if (IsVC)
+    HelperName += VectorComputeUtil::VCHelperSuffix;
+  Function *F = Mod->getFunction(HelperName);
   if (F) { // This function is already linked in.
     I.setCalledFunction(F);
     return;
@@ -178,8 +183,13 @@ void SPIRVLowerLLVMIntrinsicBase::visitIntrinsicInst(CallInst &I) {
     return;
   }
 
-  FunctionCallee FC =
-      Mod->getOrInsertFunction(SPIRVFuncName, I.getFunctionType());
+  // The emulation module defines the helper under its plain name.
+  Function *EmulationF = EmulationModule->getFunction(SPIRVFuncName);
+  EmulationF->setName(HelperName);
+  if (IsVC)
+    EmulationF->addFnAttr(kVCMetadata::VCFunction);
+
+  FunctionCallee FC = Mod->getOrInsertFunction(HelperName, I.getFunctionType());
   I.setCalledFunction(FC);
 
   // Link in the intrinsic's implementation.
