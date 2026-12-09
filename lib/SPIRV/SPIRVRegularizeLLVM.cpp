@@ -624,10 +624,11 @@ void prepareCacheControlsTranslation(Metadata *MD, Instruction *Inst) {
     }
 
     // Create dummy GEP for SSA copy of the pointer operand. Lets do our best
-    // to guess pointee type here, but if we won't - just pointer is also fine,
-    // if necessary TypeScavenger will adjust types and create bitcasts. If
-    // memory instruction operand is already created zero GEP - create nothing
-    // and use the old GEP.
+    // to guess pointee type here: if it differs from the type the instruction
+    // expects, TypeScavenger creates a bitcast, and the decoration does not
+    // reach the pointer the instruction consumes. If memory instruction
+    // operand is already created zero GEP - create nothing and use the old
+    // GEP.
     SmallVector<Metadata *, 4> MDs;
     std::vector<Metadata *> OPs = {KindMD, LevelMD, ControlMD};
     if (auto *const GEP = dyn_cast<GetElementPtrInst>(PtrInstOp)) {
@@ -652,12 +653,13 @@ void prepareCacheControlsTranslation(Metadata *MD, Instruction *Inst) {
     else if (auto *SI = dyn_cast<StoreInst>(Inst))
       GEPTy = SI->getValueOperand()->getType();
     else if (auto *CI = dyn_cast<CallInst>(Inst)) {
-      // Use the pointee type of the callee's parameter, so the type scavenger
-      // does not have to cast the GEP to it: the decoration must stay on the
-      // pointer the call consumes.
+      // A bitcast to the parameter type would not carry the decoration. Only
+      // a declaration's parameter types come from its mangled name; a defined
+      // function's come from its uses.
       SmallVector<Type *, 4> ParamTys;
-      if (CI->getCalledFunction() && getParameterTypes(CI, ParamTys) &&
-          TargetArgNo < ParamTys.size())
+      Function *Callee = CI->getCalledFunction();
+      if (Callee && Callee->isDeclaration() &&
+          getParameterTypes(CI, ParamTys) && TargetArgNo < ParamTys.size())
         if (auto *PtrTy = dyn_cast<TypedPointerType>(ParamTys[TargetArgNo]))
           if (PtrTy->getElementType()->isSized())
             GEPTy = PtrTy->getElementType();
