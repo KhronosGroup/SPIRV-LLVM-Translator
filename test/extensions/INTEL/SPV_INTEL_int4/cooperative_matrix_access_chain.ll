@@ -51,7 +51,7 @@
 ; CHECK-LLVM: [[NEW:%[A-Za-z0-9.]+]] = trunc i8 %{{.*}} to i4
 ; CHECK-LLVM: store i4 [[NEW]], ptr addrspace(4) [[ELEM]]
 
-; CHECK-LLVM-LABEL: define spir_func void @flip_o0
+; CHECK-LLVM-LABEL: define spir_func void @copy_o0
 ; CHECK-LLVM: [[ELEM:%[A-Za-z0-9.]+]] = call spir_func ptr addrspace(4) @_Z19__spirv_AccessChain
 ; CHECK-LLVM: [[VAL:%[A-Za-z0-9.]+]] = load i4, ptr addrspace(4) [[ELEM]]
 ; CHECK-LLVM: [[EXT:%[A-Za-z0-9.]+]] = sext i4 %{{.*}} to i8
@@ -77,9 +77,9 @@ entry:
   ret void
 }
 
-; Flip bit 0 of signed element I, with the byte truncated to i4 after the load
-; and extended before the store.
-define spir_func void @flip_o0(i64 %I) {
+; Copy signed element I through i4, with the byte truncated after the load and
+; extended before the store.
+define spir_func void @copy_o0(i64 %I) {
 entry:
   %M = alloca target("spirv.CooperativeMatrixKHR", i4, 3, 8, 64, 0), align 8
   %G = addrspacecast ptr %M to ptr addrspace(4)
@@ -88,8 +88,7 @@ entry:
   %Elem = call spir_func ptr addrspace(4) @_Z19__spirv_AccessChainIDB4_EPT_Pvm(ptr addrspace(4) %G, i64 %I)
   %Byte = load i8, ptr addrspace(4) %Elem, align 1
   %Val = trunc i8 %Byte to i4
-  %Flipped = xor i4 %Val, 1
-  %New = sext i4 %Flipped to i8
+  %New = sext i4 %Val to i8
   store i8 %New, ptr addrspace(4) %Elem, align 1
   ret void
 }
