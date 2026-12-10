@@ -61,6 +61,7 @@
 #include "llvm/ADT/SmallVectorExtras.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Analysis/LoopInfo.h"
+#include "llvm/Analysis/VectorUtils.h"
 #include "llvm/BinaryFormat/Dwarf.h"
 #include "llvm/IR/AttributeMask.h"
 #include "llvm/IR/Constants.h"
@@ -1898,17 +1899,20 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
                                     GlobalVariable::NotThreadLocal,
                                     BM->mapAddrSpace(AddrSpace));
     auto *Res = mapValue(BV, LVar);
+    // A variable without initializer that is not imported is a definition.
+    bool IsDecl = BVar->getLinkageType() == LinkageTypeImport;
     if (Init)
       Initializer = dyn_cast<Constant>(transValue(Init, F, BB, false));
     else if (LinkageTy == GlobalValue::CommonLinkage)
       // In LLVM, variables with common linkage type must be initialized to 0.
       Initializer = Constant::getNullValue(Ty);
-    else if (BS == SPIRVStorageClassKind::StorageClassWorkgroup &&
-             LinkageTy != GlobalValue::ExternalLinkage)
+    else if (BS == SPIRVStorageClassKind::StorageClassWorkgroup && !IsDecl)
       Initializer = dyn_cast<Constant>(PoisonValue::get(Ty));
-    else if ((LinkageTy != GlobalValue::ExternalLinkage) &&
+    else if (!IsDecl &&
              (BS == SPIRVStorageClassKind::StorageClassCrossWorkgroup))
       Initializer = Constant::getNullValue(Ty);
+    else if (IsConst && !IsDecl && BS == StorageClassUniformConstant)
+      Initializer = PoisonValue::get(Ty);
 
     LVar->setUnnamedAddr((IsConst && Ty->isArrayTy() &&
                           Ty->getArrayElementType()->isIntegerTy(8))
@@ -2638,16 +2642,46 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
     switch (static_cast<size_t>(BV->getType()->getOpCode())) {
     case OpTypeVectorIdEXT:
     case OpTypeVector: {
-      if (!HasRtValues)
-        return mapValue(BV, ConstantVector::get(CV));
+      // A vector constituent provides as many consecutive components of the
+      // result as it has components itself.
+      if (!HasRtValues) {
+        std::vector<Constant *> Elems;
+        for (Constant *C : CV) {
+          if (auto *CVT = dyn_cast<FixedVectorType>(C->getType())) {
+            for (unsigned J = 0; J < CVT->getNumElements(); ++J)
+              Elems.push_back(C->getAggregateElement(J));
+          } else {
+            Elems.push_back(C);
+          }
+        }
+        if (!is_contained(Elems, nullptr))
+          return mapValue(BV, ConstantVector::get(Elems));
+      }
+
+      Type *FirstTy = Constituents.front()->getType();
+      if (Constituents.size() > 1 && FirstTy->isVectorTy() &&
+          all_of(Constituents,
+                 [FirstTy](Value *C) { return C->getType() == FirstTy; })) {
+        IRBuilder<> Builder(BB);
+        return mapValue(BV, concatenateVectors(Builder, Constituents));
+      }
 
       auto *VT = cast<FixedVectorType>(transType(CC->getType()));
       Value *NewVec = ConstantVector::getSplat(
           VT->getElementCount(), PoisonValue::get(VT->getElementType()));
 
-      for (size_t I = 0; I < Constituents.size(); I++) {
-        NewVec = InsertElementInst::Create(NewVec, Constituents[I],
-                                           getInt32(M, I), "", BB);
+      unsigned Idx = 0;
+      for (Value *C : Constituents) {
+        if (auto *CVT = dyn_cast<FixedVectorType>(C->getType())) {
+          for (unsigned J = 0; J < CVT->getNumElements(); ++J) {
+            Value *Elem = ExtractElementInst::Create(C, getInt32(M, J), "", BB);
+            NewVec = InsertElementInst::Create(NewVec, Elem, getInt32(M, Idx++),
+                                               "", BB);
+          }
+        } else {
+          NewVec =
+              InsertElementInst::Create(NewVec, C, getInt32(M, Idx++), "", BB);
+        }
       }
       return mapValue(BV, NewVec);
     }
@@ -6045,8 +6079,9 @@ SPIRVToLLVM::transLinkageType(const SPIRVValue *V) {
   case LinkageTypeExport:
     if (V->getOpCode() == OpVariable ||
         V->getOpCode() == OpUntypedVariableKHR) {
-      if (static_cast<const SPIRVVariableBase *>(V)->getInitializer() == 0)
-        // Tentative definition
+      const auto *Var = static_cast<const SPIRVVariableBase *>(V);
+      // Tentative definition. LLVM forbids common linkage on a constant.
+      if (Var->getInitializer() == 0 && !Var->isConstant())
         return GlobalValue::CommonLinkage;
     }
     return GlobalValue::ExternalLinkage;
