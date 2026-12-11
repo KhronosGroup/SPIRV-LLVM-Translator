@@ -40,6 +40,7 @@
 #include "OCLUtil.h"
 #include "SPIRVInternal.h"
 #include "SPIRVMDWalker.h"
+#include "VectorComputeUtil.h"
 #include "libSPIRV/SPIRVDebug.h"
 
 #include "llvm/ADT/StringExtras.h" // llvm::isDigit
@@ -95,6 +96,16 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
   std::string FuncName = lowerLLVMIntrinsicName(Intrinsic);
   if (Intrinsic->isVolatile())
     FuncName += ".volatile";
+  // Only memset for now: adding a suffix for it won't lead to compatibility
+  // issue for old Reader, and can still be translated back as llvm.memset
+  // intrinsic. It may lead to compatibility issue for other intrinsics such as
+  // bswap because old Reader will read the suffixed name as an invalid
+  // intrinsic.
+  bool IsVCMemset =
+      isa<MemSetInst>(Intrinsic) &&
+      Intrinsic->getFunction()->hasFnAttribute(kVCMetadata::VCFunction);
+  if (IsVCMemset)
+    FuncName += VectorComputeUtil::VCHelperSuffix;
   // Redirect @llvm.intrinsic.* call to @spirv.llvm_intrinsic_*
   Function *F = M->getFunction(FuncName);
   if (F) {
@@ -108,6 +119,8 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
   Intrinsic->setCalledFunction(FC);
   F = cast<Function>(FC.getCallee());
   F->setAttributes(Intrinsic->getAttributes());
+  if (IsVCMemset)
+    F->addFnAttr(kVCMetadata::VCFunction);
 
   switch (IntrinsicID) {
   case Intrinsic::memset: {
@@ -293,9 +306,15 @@ void SPIRVRegularizeLLVMBase::lowerUMulWithOverflow(
   // function.
   FunctionType *UMulFuncTy = UMulIntrinsic->getFunctionType();
   Type *FSHLRetTy = UMulFuncTy->getReturnType();
-  const std::string FuncName = lowerLLVMIntrinsicName(UMulIntrinsic);
+  bool IsVC =
+      UMulIntrinsic->getFunction()->hasFnAttribute(kVCMetadata::VCFunction);
+  std::string FuncName = lowerLLVMIntrinsicName(UMulIntrinsic);
+  if (IsVC)
+    FuncName += VectorComputeUtil::VCHelperSuffix;
   Function *UMulFunc =
       getOrCreateFunction(M, FSHLRetTy, UMulFuncTy->params(), FuncName);
+  if (IsVC)
+    UMulFunc->addFnAttr(kVCMetadata::VCFunction);
   buildUMulWithOverflowFunc(UMulFunc);
   UMulIntrinsic->setCalledFunction(UMulFunc);
 }
