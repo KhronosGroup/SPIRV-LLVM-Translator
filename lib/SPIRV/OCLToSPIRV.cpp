@@ -1556,6 +1556,7 @@ void OCLToSPIRVBase::visitCallEnqueueKernel(CallInst *CI,
           continue;
         for (User *GEPUser : GEP->users()) {
           if (auto *Store = dyn_cast<StoreInst>(GEPUser)) {
+            // Block header layout is {i32 size, i32 align, ...}
             if (Offset == 0)
               ParamSizeVal = dyn_cast<ConstantInt>(Store->getValueOperand());
             else if (Offset == 4)
