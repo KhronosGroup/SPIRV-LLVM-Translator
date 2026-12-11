@@ -112,6 +112,8 @@ public:
   bool transBuiltinSet();
   bool isKnownIntrinsic(Intrinsic::ID Id);
   SPIRVValue *transIntrinsicInst(IntrinsicInst *Intrinsic, SPIRVBasicBlock *BB);
+  SPIRVValue *transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A, SPIRVValue *B,
+                         SPIRVBasicBlock *BB);
   enum class FPBuiltinType {
     REGULAR_MATH,
     EXT_1OPS,
