@@ -6878,6 +6878,11 @@ bool LLVMToSPIRVBase::translate() {
 
   BM->resolveUnknownStructFields();
   DbgTran->transDebugMetadata();
+  // Functions can also be created outside the loops above, out of order.
+  auto &Funcs = *BM->getFuncVec();
+  std::stable_partition(Funcs.begin(), Funcs.end(), [](SPIRVFunction *F) {
+    return F->getNumBasicBlock() == 0;
+  });
   return true;
 }
 
