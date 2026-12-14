@@ -3,7 +3,7 @@
 
 ; RUN: llvm-spirv %s -o %t.spv --spirv-ext=+SPV_INTEL_subgroup_matrix_multiply_accumulate,+SPV_INTEL_subgroup_matrix_multiply_accumulate_float4
 ; RUN: llvm-spirv %t.spv -o %t.spt --to-text
-; RUN: FileCheck < %t.spt %s --check-prefix=CHECK-SPIRV
+; RUN: FileCheck < %t.spt %s --check-prefix=CHECK-SPIRV --implicit-check-not="Capability Float8MatrixMultiplyAccumulateINTEL"
 
 ; RUN: not llvm-spirv %s -o %t.spv --spirv-ext=+SPV_INTEL_subgroup_matrix_multiply_accumulate 2>&1 | FileCheck %s --check-prefix=CHECK-ERROR
 
@@ -11,6 +11,7 @@
 ; CHECK-ERROR: SPV_INTEL_subgroup_matrix_multiply_accumulate_float4
 
 ; CHECK-SPIRV-DAG: Capability SubgroupMatrixMultiplyAccumulateINTEL
+; CHECK-SPIRV-DAG: Capability Float4MatrixMultiplyAccumulateINTEL
 ; CHECK-SPIRV-DAG: Extension "SPV_INTEL_subgroup_matrix_multiply_accumulate"
 ; CHECK-SPIRV-DAG: Extension "SPV_INTEL_subgroup_matrix_multiply_accumulate_float4"
 ; CHECK-SPIRV-DAG: SubgroupMatrixMultiplyAccumulateINTEL {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} 262144

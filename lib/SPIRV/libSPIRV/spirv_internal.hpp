@@ -146,14 +146,6 @@ enum InternalBuiltIn {
 };
 
 enum InternalMatrixMultiplyAccumulateOperandsMask {
-  // FP8 matrix operands
-  IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E4M3INTELMask = 0x4000,
-  IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E4M3INTELMask = 0x8000,
-  IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E5M2INTELMask = 0x10000,
-  IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E5M2INTELMask = 0x20000,
-  // FP4 matrix operands
-  IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat4E2M1INTELMask = 0x40000,
-  IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat4E2M1INTELMask = 0x80000,
   // Scale factors for SPV_INTEL_subgroup_scaled_matrix_multiply_accumulate.
   IMatrixMultiplyAccumulateOperandsScaleAFloat8E8M0INTELMask = 0x100000,
   IMatrixMultiplyAccumulateOperandsScaleBFloat8E8M0INTELMask = 0x200000,
