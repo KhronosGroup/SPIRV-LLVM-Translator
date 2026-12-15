@@ -192,6 +192,26 @@ The unmangled names of SPIR-V builtin CreatePipeFromPipeStorage function follow 
 
   __spirv_CreatePipeFromPipeStorage_{read|write}
 
+Cooperative Matrix Element Access Function Names
+------------------------------------------------
+
+A component of a cooperative matrix is read or replaced with the translator
+builtins:
+
+.. code-block:: c
+
+  Ts __builtin_spirv_CooperativeMatrixExtractElement(M, I)
+  M' __builtin_spirv_CooperativeMatrixInsertElement(M, I, Ts V)
+
+M is a ``target("spirv.CooperativeMatrixKHR", ...)`` value, I is an integer
+index into the work item's components, and Ts must be the component type of M.
+The insert returns M with component I replaced by V.
+
+They are not SPIR-V instructions: the translator stores M to a Function storage
+class variable, takes an OpAccessChain (OpUntypedAccessChainKHR with
+SPV_KHR_untyped_pointers) to component I, and loads or stores Ts through it.
+Reverse translation gives ``__spirv_AccessChain`` with a load or store.
+
 SPIR-V Extended Instructions Mapped to LLVM Function Calls
 ==========================================================
 

@@ -317,6 +317,11 @@ bool isUniformGroupOperation(Function *F) {
   return false;
 }
 
+static bool isCooperativeMatrixElementBuiltin(StringRef DemangledName) {
+  return DemangledName == "CooperativeMatrixExtractElement" ||
+         DemangledName == "CooperativeMatrixInsertElement";
+}
+
 static bool recursiveType(const StructType *ST, const Type *Ty) {
   SmallPtrSet<const StructType *, 4> Seen;
 
@@ -951,10 +956,13 @@ SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
     return nullptr;
   }
 
-  // Don't translate FP conversion translator builtins as function declarations.
+  // Don't translate FP conversion and cooperative matrix element translator
+  // builtins as function declarations.
   auto MangledName = F->getName();
   StringRef DemangledName;
   if (isInternalSPIRVBuiltin(MangledName, DemangledName)) {
+    if (isCooperativeMatrixElementBuiltin(DemangledName))
+      return nullptr;
     if (SPIRV::FPConvertToEncodingMap::find(DemangledName)) {
       // Create an early exit here if none of the extensions are enabled.
       // Proper checks for the required extensions will be done during TypeFloat
@@ -6088,6 +6096,8 @@ SPIRVValue *LLVMToSPIRVBase::transDirectCallInst(CallInst *CI,
   }
 
   if (isInternalSPIRVBuiltin(MangledName, DemangledName)) {
+    if (auto *BV = transCooperativeMatrixElementAccess(DemangledName, CI, BB))
+      return BV;
     // Logic of the code below is described in
     // docs/SPIRVMiniFloatsRepresentationInLLVM.rst
     // A quick recap of the document:
@@ -6931,6 +6941,48 @@ SPIRVValue *LLVMToSPIRVBase::transBuiltinToConstant(StringRef DemangledName,
     return nullptr;
   SPIRVValue *SC = BM->addSpecConstant(transType(Ty), Val);
   return SC;
+}
+
+// Component I of matrix M, read or replaced through a Function variable, since
+// a cooperative matrix has no dynamically indexed extract or insert:
+//   Ts __builtin_spirv_CooperativeMatrixExtractElement(M, I)
+//   M' __builtin_spirv_CooperativeMatrixInsertElement(M, I, Ts V)
+SPIRVValue *LLVMToSPIRVBase::transCooperativeMatrixElementAccess(
+    StringRef DemangledName, CallInst *CI, SPIRVBasicBlock *BB) {
+  if (!isCooperativeMatrixElementBuiltin(DemangledName))
+    return nullptr;
+  bool IsInsert = DemangledName == "CooperativeMatrixInsertElement";
+  Value *Mat = CI->getArgOperand(0);
+  Type *ElemTy = IsInsert ? CI->getArgOperand(2)->getType() : CI->getType();
+  SPIRVType *MatTy = transType(Mat->getType());
+  SPIRVType *SPElemTy = transType(ElemTy);
+  BM->getErrorLog().checkError(
+      MatTy->isTypeCooperativeMatrixKHR() &&
+          static_cast<SPIRVTypeCooperativeMatrixKHR *>(MatTy)->getCompType() ==
+              SPElemTy,
+      SPIRVEC_InvalidInstruction, CI,
+      "The element type must be the matrix component type\n");
+
+  SPIRVBasicBlock *EntryBB = BB->getParent()->getBasicBlock(0);
+  SPIRVType *VarTy = transPointerType(Mat->getType(), SPIRAS_Private);
+  SPIRVValue *Var =
+      BM->addVariable(VarTy, MatTy, false, spv::internal::LinkageTypeInternal,
+                      nullptr, "", StorageClassFunction, EntryBB);
+  BM->addStoreInst(Var, transValue(Mat, BB), {}, BB);
+
+  SPIRVType *ElemPtrTy = transPointerType(ElemTy, SPIRAS_Private);
+  std::vector<SPIRVWord> Ops{Var->getId(),
+                             transValue(CI->getArgOperand(1), BB)->getId()};
+  Op OC = OpAccessChain;
+  if (ElemPtrTy->isTypeUntypedPointerKHR()) {
+    OC = OpUntypedAccessChainKHR;
+    Ops.insert(Ops.begin(), MatTy->getId());
+  }
+  SPIRVValue *Ptr = BM->addInstTemplate(OC, Ops, BB, ElemPtrTy);
+  if (!IsInsert)
+    return BM->addLoadInst(Ptr, {}, BB, SPElemTy);
+  BM->addStoreInst(Ptr, transValue(CI->getArgOperand(2), BB), {}, BB);
+  return BM->addLoadInst(Var, {}, BB, MatTy);
 }
 
 SPIRVInstruction *LLVMToSPIRVBase::transBuiltinToInst(StringRef DemangledName,

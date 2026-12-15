@@ -250,6 +250,9 @@ private:
   SPIRVInstruction *transBuiltinToInst(StringRef DemangledName, CallInst *CI,
                                        SPIRVBasicBlock *BB);
   SPIRVValue *transBuiltinToConstant(StringRef DemangledName, CallInst *CI);
+  SPIRVValue *transCooperativeMatrixElementAccess(StringRef DemangledName,
+                                                  CallInst *CI,
+                                                  SPIRVBasicBlock *BB);
   SPIRVInstruction *transBuiltinToInstWithoutDecoration(Op OC, CallInst *CI,
                                                         SPIRVBasicBlock *BB);
   void
