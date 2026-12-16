@@ -1,7 +1,8 @@
-; OpenCL mul_hi only covers 8, 16, 32 and 64-bit integers, so other widths
-; use the high half of OpUMulExtended / OpSMulExtended.
+; OpenCL mul_hi only covers 8, 16, 32 and 64-bit integers and vectors of 2,
+; 3, 4, 8 or 16 elements, so other types use the high half of
+; OpUMulExtended / OpSMulExtended.
 
-; RUN: llvm-spirv %s --spirv-ext=+SPV_ALTERA_arbitrary_precision_integers -o %t.spv
+; RUN: llvm-spirv %s --spirv-ext=+SPV_ALTERA_arbitrary_precision_integers,+SPV_EXT_long_vector -o %t.spv
 ; RUN: llvm-spirv %t.spv -to-text -o - | FileCheck %s
 ; RUN: spirv-val %t.spv
 
@@ -10,6 +11,9 @@ target triple = "spir64-unknown-unknown"
 
 ; CHECK-DAG: TypeInt [[i24:[0-9]+]] 24 0
 ; CHECK-DAG: TypeStruct [[i24x2:[0-9]+]] [[i24]] [[i24]]
+; CHECK-DAG: TypeInt [[i32:[0-9]+]] 32 0
+; CHECK-DAG: TypeVector [[v5i32:[0-9]+]] [[i32]] 5
+; CHECK-DAG: TypeStruct [[v5i32x2:[0-9]+]] [[v5i32]] [[v5i32]]
 
 ; CHECK: Function [[i24]] {{[0-9]+}}
 ; CHECK-NEXT: FunctionParameter [[i24]] [[a:[0-9]+]]
@@ -37,4 +41,18 @@ define spir_func i24 @test_umulh_i24(i24 %a, i24 %b) {
 define spir_func i24 @test_smulh_i24(i24 %a, i24 %b) {
   %r = call i24 @llvm.smulh.i24(i24 %a, i24 %b)
   ret i24 %r
+}
+
+; CHECK: Function [[v5i32]] {{[0-9]+}}
+; CHECK-NEXT: FunctionParameter [[v5i32]] [[a:[0-9]+]]
+; CHECK-NEXT: FunctionParameter [[v5i32]] [[b:[0-9]+]]
+; CHECK-EMPTY:
+; CHECK-NEXT: Label
+; CHECK-NEXT: UMulExtended [[v5i32x2]] [[mul:[0-9]+]] [[a]] [[b]]
+; CHECK-NEXT: CompositeExtract [[v5i32]] [[hi:[0-9]+]] [[mul]] 1
+; CHECK-NEXT: ReturnValue [[hi]]
+
+define spir_func <5 x i32> @test_umulh_v5i32(<5 x i32> %a, <5 x i32> %b) {
+  %r = call <5 x i32> @llvm.umulh.v5i32(<5 x i32> %a, <5 x i32> %b)
+  ret <5 x i32> %r
 }

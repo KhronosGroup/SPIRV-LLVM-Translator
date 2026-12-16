@@ -4495,12 +4495,17 @@ bool allowDecorateWithLatencyControlINTEL(IntrinsicInst *II) {
 
 // High half of the double-width product of A and B.
 // Not all consumers support the struct returned by OpSMulExtended/
-// OpUMulExtended, so they are only used for widths mul_hi does not cover.
+// OpUMulExtended, so they are only used for types mul_hi does not cover.
 SPIRVValue *LLVMToSPIRVBase::transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A,
                                         SPIRVValue *B, SPIRVBasicBlock *BB) {
   SPIRVType *STy = transType(Ty);
   unsigned BitWidth = Ty->getScalarSizeInBits();
-  if (BitWidth == 8 || BitWidth == 16 || BitWidth == 32 || BitWidth == 64)
+  unsigned NumElts = 1;
+  if (auto *VecTy = dyn_cast<FixedVectorType>(Ty))
+    NumElts = VecTy->getNumElements();
+  if ((BitWidth == 8 || BitWidth == 16 || BitWidth == 32 || BitWidth == 64) &&
+      (NumElts == 1 || NumElts == 2 || NumElts == 3 || NumElts == 4 ||
+       NumElts == 8 || NumElts == 16))
     return BM->addExtInst(STy, BM->getExtInstSetId(SPIRVEIS_OpenCL),
                           IsSigned ? OpenCLLIB::SMul_hi : OpenCLLIB::UMul_hi,
                           std::vector<SPIRVValue *>{A, B}, BB);
