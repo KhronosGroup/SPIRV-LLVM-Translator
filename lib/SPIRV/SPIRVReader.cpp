@@ -3895,8 +3895,15 @@ CallInst *SPIRVToLLVM::transAsmCallINTEL(SPIRVAsmCallINTEL *BI, Function *F,
   assert(BI);
   auto *IA = cast<InlineAsm>(transValue(BI->getAsm(), F, BB));
   auto Args = transValue(BM->getValues(BI->getArguments()), F, BB);
-  return CallInst::Create(cast<FunctionType>(IA->getFunctionType()), IA, Args,
-                          BI->getName(), BB);
+  CallInst *Call = CallInst::Create(cast<FunctionType>(IA->getFunctionType()),
+                                    IA, Args, BI->getName(), BB);
+  // SPIR-V cannot express whether an inline assembly call is convergent, and
+  // the assembly may contain barriers or cross-lane operations. Clang marks
+  // inline assembly convergent for OpenCL and SYCL device code; keep it so,
+  // otherwise passes such as jump threading may duplicate the call into
+  // divergent control flow.
+  Call->addFnAttr(Attribute::Convergent);
+  return Call;
 }
 
 /// LLVM convert builtin functions is translated to two instructions:
