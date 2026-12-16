@@ -4502,12 +4502,9 @@ SPIRVValue *LLVMToSPIRVBase::transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A,
                                         SPIRVValue **Lo) {
   SPIRVType *STy = transType(Ty);
   unsigned BitWidth = Ty->getScalarSizeInBits();
-  unsigned NumElts = 1;
-  if (auto *VecTy = dyn_cast<FixedVectorType>(Ty))
-    NumElts = VecTy->getNumElements();
+  auto *VecTy = dyn_cast<FixedVectorType>(Ty);
   if ((BitWidth == 8 || BitWidth == 16 || BitWidth == 32 || BitWidth == 64) &&
-      (NumElts == 1 || NumElts == 2 || NumElts == 3 || NumElts == 4 ||
-       NumElts == 8 || NumElts == 16)) {
+      (!VecTy || isValidVectorSize(VecTy->getNumElements()))) {
     SPIRVValue *Hi =
         BM->addExtInst(STy, BM->getExtInstSetId(SPIRVEIS_OpenCL),
                        IsSigned ? OpenCLLIB::SMul_hi : OpenCLLIB::UMul_hi,
