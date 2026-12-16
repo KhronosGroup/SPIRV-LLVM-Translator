@@ -7472,6 +7472,12 @@ LLVMToSPIRVBase::transBuiltinToInstWithoutDecoration(Op OC, CallInst *CI,
   case OpImageWrite: {
     // Image Op needs handling of SignExtend or ZeroExtend image operands.
     auto Args = getArguments(CI);
+    size_t ImOpIdx = getImageOperandsIndex(OC);
+    if (!BM->getErrorLog().checkError(
+            Args.size() <= ImOpIdx || isa<ConstantInt>(Args[ImOpIdx]),
+            SPIRVEC_InvalidInstruction, CI,
+            "Image Operands must be a constant integer\n"))
+      return nullptr;
     SPIRVType *SPRetTy =
         CI->getType()->isVoidTy() ? nullptr : transScavengedType(CI);
     auto *SPI = SPIRVInstTemplateBase::create(OC);
@@ -7487,7 +7493,6 @@ LLVMToSPIRVBase::transBuiltinToInstWithoutDecoration(Op OC, CallInst *CI,
                            : transValue(Args[I], BB)->getId());
     }
     if (BM->isAllowedToUseVersion(VersionNumber::SPIRV_1_4)) {
-      size_t ImOpIdx = getImageOperandsIndex(OC);
       if (Args.size() > ImOpIdx) {
         // Update existing ImageOperands with SignExtendMask/ZeroExtendMask.
         if (auto *ImOp = dyn_cast<ConstantInt>(Args[ImOpIdx])) {
