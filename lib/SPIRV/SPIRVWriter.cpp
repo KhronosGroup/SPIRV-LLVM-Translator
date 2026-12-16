@@ -4493,11 +4493,13 @@ bool allowDecorateWithLatencyControlINTEL(IntrinsicInst *II) {
   return false;
 }
 
-// High half of the double-width product of A and B.
+// High half of the double-width product of A and B; the low half is stored
+// to Lo if it is not null.
 // Not all consumers support the struct returned by OpSMulExtended/
 // OpUMulExtended, so they are only used for types mul_hi does not cover.
 SPIRVValue *LLVMToSPIRVBase::transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A,
-                                        SPIRVValue *B, SPIRVBasicBlock *BB) {
+                                        SPIRVValue *B, SPIRVBasicBlock *BB,
+                                        SPIRVValue **Lo) {
   SPIRVType *STy = transType(Ty);
   unsigned BitWidth = Ty->getScalarSizeInBits();
   unsigned NumElts = 1;
@@ -4505,14 +4507,22 @@ SPIRVValue *LLVMToSPIRVBase::transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A,
     NumElts = VecTy->getNumElements();
   if ((BitWidth == 8 || BitWidth == 16 || BitWidth == 32 || BitWidth == 64) &&
       (NumElts == 1 || NumElts == 2 || NumElts == 3 || NumElts == 4 ||
-       NumElts == 8 || NumElts == 16))
-    return BM->addExtInst(STy, BM->getExtInstSetId(SPIRVEIS_OpenCL),
-                          IsSigned ? OpenCLLIB::SMul_hi : OpenCLLIB::UMul_hi,
-                          std::vector<SPIRVValue *>{A, B}, BB);
+       NumElts == 8 || NumElts == 16)) {
+    SPIRVValue *Hi =
+        BM->addExtInst(STy, BM->getExtInstSetId(SPIRVEIS_OpenCL),
+                       IsSigned ? OpenCLLIB::SMul_hi : OpenCLLIB::UMul_hi,
+                       std::vector<SPIRVValue *>{A, B}, BB);
+    if (Lo)
+      *Lo = BM->addBinaryInst(OpIMul, STy, A, B, BB);
+    return Hi;
+  }
   SPIRVValue *Mul =
       BM->addBinaryInst(IsSigned ? OpSMulExtended : OpUMulExtended,
                         transType(StructType::get(Ty, Ty)), A, B, BB);
-  return BM->addCompositeExtractInst(STy, Mul, {1}, BB);
+  SPIRVValue *Hi = BM->addCompositeExtractInst(STy, Mul, {1}, BB);
+  if (Lo)
+    *Lo = BM->addCompositeExtractInst(STy, Mul, {0}, BB);
+  return Hi;
 }
 
 SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
@@ -5145,10 +5155,10 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
 
     // The result is bits [Scale, Scale + BitWidth) of the full product.
     bool IsSigned = IID == Intrinsic::smulh || IID == Intrinsic::smul_fix;
-    SPIRVValue *Hi = transMulHi(IsSigned, ValTy, A, B, BB);
     if (Scale == BitWidth)
-      return Hi;
-    SPIRVValue *Lo = BM->addBinaryInst(OpIMul, Ty, A, B, BB);
+      return transMulHi(IsSigned, ValTy, A, B, BB);
+    SPIRVValue *Lo = nullptr;
+    SPIRVValue *Hi = transMulHi(IsSigned, ValTy, A, B, BB, &Lo);
     SPIRVValue *LoBits =
         BM->addBinaryInst(OpShiftRightLogical, Ty, Lo,
                           transValue(ConstantInt::get(ValTy, Scale), BB), BB);
@@ -5184,8 +5194,8 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
     SPIRVValue *Overflow = nullptr;
     if (IID == Intrinsic::smul_with_overflow) {
       // Overflow iff the high half is not the sign extension of the low half.
-      Res = BM->addBinaryInst(OpIMul, OpTy, A, B, BB);
-      SPIRVValue *High = transMulHi(/*IsSigned=*/true, OpLLVMTy, A, B, BB);
+      SPIRVValue *High =
+          transMulHi(/*IsSigned=*/true, OpLLVMTy, A, B, BB, &Res);
       SPIRVValue *Sign = BM->addBinaryInst(
           OpShiftRightArithmetic, OpTy, Res,
           transValue(

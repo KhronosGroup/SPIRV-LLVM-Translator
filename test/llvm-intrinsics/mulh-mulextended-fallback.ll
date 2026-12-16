@@ -56,3 +56,39 @@ define spir_func <5 x i32> @test_umulh_v5i32(<5 x i32> %a, <5 x i32> %b) {
   %r = call <5 x i32> @llvm.umulh.v5i32(<5 x i32> %a, <5 x i32> %b)
   ret <5 x i32> %r
 }
+
+; Both halves come from the same OpSMulExtended.
+
+; CHECK: Function [[i24]] {{[0-9]+}}
+; CHECK-NEXT: FunctionParameter [[i24]] [[a:[0-9]+]]
+; CHECK-NEXT: FunctionParameter [[i24]] [[b:[0-9]+]]
+; CHECK-EMPTY:
+; CHECK-NEXT: Label
+; CHECK-NEXT: SMulExtended [[i24x2]] [[mul:[0-9]+]] [[a]] [[b]]
+; CHECK-NEXT: CompositeExtract [[i24]] [[hi:[0-9]+]] [[mul]] 1
+; CHECK-NEXT: CompositeExtract [[i24]] [[lo:[0-9]+]] [[mul]] 0
+; CHECK-NEXT: ShiftRightLogical [[i24]] [[lobits:[0-9]+]] [[lo]]
+; CHECK-NEXT: ShiftLeftLogical [[i24]] [[hibits:[0-9]+]] [[hi]]
+; CHECK-NEXT: BitwiseOr [[i24]] [[res:[0-9]+]] [[hibits]] [[lobits]]
+; CHECK-NEXT: ReturnValue [[res]]
+
+define spir_func i24 @test_smul_fix_i24(i24 %a, i24 %b) {
+  %r = call i24 @llvm.smul.fix.i24(i24 %a, i24 %b, i32 8)
+  ret i24 %r
+}
+
+; CHECK: Function {{[0-9]+}} {{[0-9]+}}
+; CHECK-NEXT: FunctionParameter [[i24]] [[a:[0-9]+]]
+; CHECK-NEXT: FunctionParameter [[i24]] [[b:[0-9]+]]
+; CHECK-EMPTY:
+; CHECK-NEXT: Label
+; CHECK-NEXT: SMulExtended [[i24x2]] [[mul:[0-9]+]] [[a]] [[b]]
+; CHECK-NEXT: CompositeExtract [[i24]] [[hi:[0-9]+]] [[mul]] 1
+; CHECK-NEXT: CompositeExtract [[i24]] [[lo:[0-9]+]] [[mul]] 0
+; CHECK-NEXT: ShiftRightArithmetic [[i24]] [[sign:[0-9]+]] [[lo]]
+; CHECK-NEXT: INotEqual {{[0-9]+}} {{[0-9]+}} [[hi]] [[sign]]
+
+define spir_func {i24, i1} @test_smul_with_overflow_i24(i24 %a, i24 %b) {
+  %r = call {i24, i1} @llvm.smul.with.overflow.i24(i24 %a, i24 %b)
+  ret {i24, i1} %r
+}

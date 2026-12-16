@@ -55,8 +55,8 @@ target triple = "spir64-unknown-unknown"
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#I32]] [[#B:]]
 ; CHECK-SPIRV-EMPTY:
 ; CHECK-SPIRV-NEXT: Label
-; CHECK-SPIRV-NEXT: IMul [[#I32]] [[#LO:]] [[#A]] [[#B]]
 ; CHECK-SPIRV-NEXT: ExtInst [[#I32]] [[#HI:]] [[#OCL]] s_mul_hi [[#A]] [[#B]]
+; CHECK-SPIRV-NEXT: IMul [[#I32]] [[#LO:]] [[#A]] [[#B]]
 ; CHECK-SPIRV-NEXT: ShiftRightArithmetic [[#I32]] [[#SIGN:]] [[#LO]] [[#C31]]
 ; CHECK-SPIRV-NEXT: INotEqual [[#BOOL]] [[#O:]] [[#HI]] [[#SIGN]]
 ; CHECK-SPIRV-NEXT: CompositeInsert [[#STRUCT]] [[#S:]] [[#LO]] [[#]] 0
@@ -68,8 +68,8 @@ target triple = "spir64-unknown-unknown"
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#V4I32]] [[#B:]]
 ; CHECK-SPIRV-EMPTY:
 ; CHECK-SPIRV-NEXT: Label
-; CHECK-SPIRV-NEXT: IMul [[#V4I32]] [[#LO:]] [[#A]] [[#B]]
 ; CHECK-SPIRV-NEXT: ExtInst [[#V4I32]] [[#HI:]] [[#OCL]] s_mul_hi [[#A]] [[#B]]
+; CHECK-SPIRV-NEXT: IMul [[#V4I32]] [[#LO:]] [[#A]] [[#B]]
 ; CHECK-SPIRV-NEXT: ShiftRightArithmetic [[#V4I32]] [[#SIGN:]] [[#LO]] [[#VC31]]
 ; CHECK-SPIRV-NEXT: INotEqual [[#V4BOOL]] [[#O:]] [[#HI]] [[#SIGN]]
 ; CHECK-SPIRV-NEXT: CompositeInsert [[#VSTRUCT]] [[#S:]] [[#LO]] [[#]] 0
