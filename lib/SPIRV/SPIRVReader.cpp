@@ -1464,6 +1464,24 @@ void SPIRVToLLVM::transGeneratorMD() {
       .done();
 }
 
+// Exposes module-scope TargetArchitecture as named metadata; always all
+// four operands, with Specifiers 0 if the instruction omitted it.
+void SPIRVToLLVM::transIGCATargetArchitectureMD() {
+  SPIRVExtInst *BC = BM->getIGCATargetArchitecture();
+  // In-function placement is spec-undefined; skip it like the
+  // serializer's own print-site check does.
+  if (!BC || BC->getParent())
+    return;
+  SmallVector<Metadata *, 4> Ops;
+  for (SPIRVWord ArgId : BC->getArguments())
+    Ops.push_back(ConstantAsMetadata::get(cast<ConstantInt>(transValue(
+        BC->getModule()->get<SPIRVValue>(ArgId), nullptr, nullptr))));
+  if (Ops.size() == 3)
+    Ops.push_back(ConstantAsMetadata::get(getUInt32(M, 0)));
+  M->getOrInsertNamedMetadata(kSPIRVMD::IGCATargetArchitecture)
+      ->addOperand(MDNode::get(*Context, Ops));
+}
+
 Value *SPIRVToLLVM::oclTransConstantSampler(SPIRV::SPIRVConstantSampler *BCS,
                                             BasicBlock *BB) {
   auto *SamplerT = getSPIRVType(OpTypeSampler, true);
@@ -4353,6 +4371,7 @@ bool SPIRVToLLVM::translate() {
   if (!transSourceExtension())
     return false;
   transGeneratorMD();
+  transIGCATargetArchitectureMD();
   if (!lowerBuiltins(BM, M))
     return false;
   if (BM->getDesiredBIsRepresentation() == BIsRepresentation::SPIRVFriendlyIR) {

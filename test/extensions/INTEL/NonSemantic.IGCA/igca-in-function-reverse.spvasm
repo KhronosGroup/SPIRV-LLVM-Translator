@@ -28,3 +28,7 @@
 
 ; CHECK: define spir_kernel void @foo()
 ; CHECK-NEXT: ret void
+
+; An in-function instance is undefined placement, so the reader doesn't
+; surface it as module-scope metadata either.
+; CHECK-NOT: spirv.NonSemantic.IGCA.TargetArchitecture

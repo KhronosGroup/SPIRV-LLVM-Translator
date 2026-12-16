@@ -369,6 +369,7 @@ public:
                                  const std::vector<SPIRVWord> &) = 0;
   virtual SPIRVEntry *
   addIGCATargetArchitecture(SPIRVType *, const std::vector<SPIRVWord> &) = 0;
+  virtual SPIRVExtInst *getIGCATargetArchitecture() const = 0;
   virtual SPIRVEntry *addModuleProcessed(const std::string &) = 0;
   virtual void addCapability(SPIRVCapabilityKind) = 0;
   template <typename T> void addCapabilities(const T &Caps) {

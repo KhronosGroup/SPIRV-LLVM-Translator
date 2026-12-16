@@ -3,6 +3,8 @@
 ; RUN: llvm-spirv %s -spirv-text --spirv-igca-target=igca_20rca -o - | FileCheck %s --check-prefix=CRA
 ; RUN: llvm-spirv %s --spirv-igca-target=igca_20rc -o %t.spv
 ; RUN: spirv-val %t.spv
+; RUN: llvm-spirv -r %t.spv -o %t.rev.bc
+; RUN: llvm-dis < %t.rev.bc | FileCheck %s --check-prefix=CHECK-LLVM
 
 ; "c" and "r" may both be present, in either order; no real target needs
 ; this yet, but the grammar allows it (Specifiers is a plain bitmask, so
@@ -20,6 +22,9 @@
 
 ; CRA: Constant {{[0-9]+}} [[#Spec:]] 7
 ; CRA: ExtInst {{.*}} NonSemanticIGCATargetArchitecture {{.*}} [[#Spec]] {{$}}
+
+; CHECK-LLVM: !spirv.NonSemantic.IGCA.TargetArchitecture = !{![[#MD:]]}
+; CHECK-LLVM: ![[#MD]] = !{i32 1, i32 0, i32 20, i32 6}
 
 target triple = "spir64-unknown-unknown"
 

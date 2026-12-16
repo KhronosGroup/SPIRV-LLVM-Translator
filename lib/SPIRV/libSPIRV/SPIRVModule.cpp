@@ -407,6 +407,9 @@ public:
   SPIRVEntry *
   addIGCATargetArchitecture(SPIRVType *TheType,
                             const std::vector<SPIRVWord> &) override;
+  SPIRVExtInst *getIGCATargetArchitecture() const override {
+    return IGCAInst;
+  }
   SPIRVEntry *addModuleProcessed(const std::string &) override;
   std::vector<SPIRVModuleProcessed *> getModuleProcessedVec() override;
   SPIRVInstruction *addBinaryInst(Op, SPIRVType *, SPIRVValue *, SPIRVValue *,
