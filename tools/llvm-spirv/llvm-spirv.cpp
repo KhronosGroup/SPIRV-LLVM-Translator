@@ -312,7 +312,7 @@ static cl::opt<std::string> SPIRVIGCATarget(
     "spirv-igca-target",
     cl::desc("IGCA target the module is compiled for (e.g. igca_20c). Emits "
              "a NonSemantic.IGCA TargetArchitecture instruction."),
-    cl::value_desc("igca_<N>[c|r][a]"), cl::init(""));
+    cl::value_desc("igca_<N>[c|r|cr|rc][a]"), cl::init(""));
 
 static cl::opt<uint32_t> FnVarCategory(
     "fnvar-category",
@@ -982,7 +982,7 @@ int main(int Ac, char **Av) {
       return -1;
     } else if (IsReverse) {
       errs() << "Note: --spirv-igca-target option ignored as it only "
-                "affects translation from LLVM IR to SPIR-V";
+                "affects translation from LLVM IR to SPIR-V\n";
     } else {
       Opts.setIGCATarget(SPIRVIGCATarget);
       Opts.setAllowedToUseExtension(
