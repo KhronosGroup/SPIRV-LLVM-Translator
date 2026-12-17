@@ -2865,6 +2865,19 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
                 Vec1, Vec2, ConstantVector::get(Components), BV->getName()));
   }
 
+  case OpBitCount: {
+    auto *BC = static_cast<SPIRVUnary *>(BV);
+    if (BM->getDesiredBIsRepresentation() != BIsRepresentation::SPIRVFriendlyIR)
+      return mapValue(BV, transSPIRVBuiltinFromInst(BC, BB));
+
+    IRBuilder<> Builder(BB);
+    Value *Arg = transValue(BC->getOperand(0), F, BB);
+    Value *Count = Builder.CreateUnaryIntrinsic(Intrinsic::ctpop, Arg);
+    // Unlike llvm.ctpop, OpBitCount can have a different result width.
+    return mapValue(BV,
+                    Builder.CreateZExtOrTrunc(Count, transType(BV->getType())));
+  }
+
   case OpBitReverse: {
     auto *BR = static_cast<SPIRVUnary *>(BV);
     auto *Ty = transType(BV->getType());
