@@ -3070,7 +3070,7 @@ void addFuncPointerCallArgumentAttributes(CallInst *CI,
     break;                                                                     \
   }
 
-bool checkIsGlobalVar(SPIRVEntry *E, Decoration Dec) {
+static bool checkIsGlobalVar(SPIRVEntry *E, Decoration Dec) {
   std::string ErrStr =
       SPIRVDecorationNameMap::map(Dec) + " can only be applied to a variable";
 
