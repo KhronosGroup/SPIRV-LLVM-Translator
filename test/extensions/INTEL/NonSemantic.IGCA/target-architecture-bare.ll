@@ -25,7 +25,7 @@
 ; CHECK: ExtInst [[#VoidT]] [[#]] [[#Import]] NonSemanticIGCATargetArchitecture [[#Major]] [[#Minor]] [[#Arch]] {{$}}
 
 ; The reader exposes the instruction as module metadata, always with all
-; four fields -- Specifiers is 0 here since the instruction itself omitted it.
+; four fields - Specifiers is 0 here since the instruction itself omitted it.
 ; CHECK-LLVM: !spirv.NonSemantic.IGCA.TargetArchitecture = !{![[#MD:]]}
 ; CHECK-LLVM: ![[#MD]] = !{i32 1, i32 0, i32 60, i32 0}
 

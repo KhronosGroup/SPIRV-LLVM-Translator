@@ -3586,15 +3586,18 @@ bool LLVMToSPIRVBase::transBuiltinSet() {
 // The spelling is a superset of upstream's device table
 // (IntelGPUTargetParser.def), which only ever has one of "c"/"r" and
 // doesn't check the number or specifier combination against real
-// devices. Neither is anything the NonSemantic.IGCA spec itself
-// defines; that spec only describes the resulting operands.
-static bool decodeIGCALevel(StringRef Value, uint32_t &Architecture,
+// devices. The NonSemantic.IGCA spec doesn't define this spelling either;
+// it defines only the resulting operands.
+static bool parseIGCATarget(StringRef Value, uint32_t &Architecture,
                             uint32_t &Specifiers) {
   if (!Value.consume_front("igca_"))
     return false;
   StringRef Digits =
       Value.take_while([](char C) { return C >= '0' && C <= '9'; });
-  if (Digits.empty() || Digits.getAsInteger(10, Architecture))
+  // No real device uses Architecture 0 (see IntelGPUTargetParser.def), and
+  // some consumers already use 0 to mean "no IGCA target", so it can never
+  // be a legitimate value here.
+  if (Digits.getAsInteger(10, Architecture) || Architecture == 0)
     return false;
   Value = Value.drop_front(Digits.size());
 
@@ -3624,7 +3627,7 @@ bool LLVMToSPIRVBase::transIGCATargetArchitecture() {
     return true;
   uint32_t Architecture = 0, Specifiers = 0;
   if (!BM->getErrorLog().checkError(
-          decodeIGCALevel(Target, Architecture, Specifiers),
+          parseIGCATarget(Target, Architecture, Specifiers),
           SPIRVEC_InvalidIGCATarget, Target.str()))
     return false;
 

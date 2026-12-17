@@ -4,7 +4,7 @@
 ; RUN: llvm-spirv -r -o - %t.spv | llvm-dis | FileCheck %s
 
 ; A TargetArchitecture instruction inside a function body is undefined by
-; the spec, not a validation error -- the reader must not abort on it.
+; the spec, not a validation error - the reader must not abort on it.
 ; llvm-spirv's own writer never emits one here, so this has to be
 ; hand-assembled rather than produced from an .ll RUN line.
 

@@ -892,7 +892,8 @@ void SPIRVModuleImpl::layoutEntry(SPIRVEntry *E) {
     }
     if (EI->getExtSetKind() == SPIRVEIS_NonSemantic_AuxData)
       AuxDataInstVec.push_back(EI);
-    else if (EI->getExtSetKind() == SPIRVEIS_NonSemantic_IGCA)
+    else if (EI->getExtSetKind() == SPIRVEIS_NonSemantic_IGCA &&
+             !EI->getParent())
       IGCAInst = EI;
     break;
   }
@@ -2422,9 +2423,7 @@ spv_ostream &operator<<(spv_ostream &O, SPIRVModule &M) {
       MI.DebugInstVec.end());
 
   O << SPIRVNL() << MI.DebugInstVec << MI.AuxDataInstVec;
-  // getParent() is unreliable until decode finishes, so check scope
-  // here rather than when IGCAInst was captured.
-  if (MI.IGCAInst && !MI.IGCAInst->getParent())
+  if (MI.IGCAInst)
     O << *MI.IGCAInst;
   O << SPIRVNL() << MI.FuncVec;
   return O;

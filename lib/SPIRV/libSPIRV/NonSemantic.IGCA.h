@@ -34,6 +34,9 @@
 //
 //===----------------------------------------------------------------------===//
 
+#ifndef SPIRV_LIBSPIRV_NONSEMANTIC_IGCA_H
+#define SPIRV_LIBSPIRV_NONSEMANTIC_IGCA_H
+
 #include <cstdint>
 
 namespace NonSemanticIGCA {
@@ -49,3 +52,5 @@ enum Specifiers : uint32_t {
   Compute = 0x4,
 };
 } // namespace NonSemanticIGCA
+
+#endif // SPIRV_LIBSPIRV_NONSEMANTIC_IGCA_H

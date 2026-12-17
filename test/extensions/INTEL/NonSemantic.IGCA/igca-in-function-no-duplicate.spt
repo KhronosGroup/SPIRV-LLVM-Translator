@@ -23,7 +23,7 @@
 
 ; A TargetArchitecture instruction inside a function body is undefined, but
 ; serializing it back out must not also write it out a second time at
-; module scope -- that would corrupt the module (the id would decode twice).
+; module scope - that would corrupt the module (the id would decode twice).
 ; RUN: llvm-spirv %s -to-binary -o %t.spv
 ; RUN: llvm-spirv %t.spv -to-text -o - | FileCheck %s
 

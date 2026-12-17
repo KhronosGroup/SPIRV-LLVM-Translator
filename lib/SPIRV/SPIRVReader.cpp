@@ -1468,14 +1468,25 @@ void SPIRVToLLVM::transGeneratorMD() {
 // four operands, with Specifiers 0 if the instruction omitted it.
 void SPIRVToLLVM::transIGCATargetArchitectureMD() {
   SPIRVExtInst *BC = BM->getIGCATargetArchitecture();
-  // In-function placement is spec-undefined; skip it like the
-  // serializer's own print-site check does.
-  if (!BC || BC->getParent())
+  if (!BC)
     return;
+  std::vector<SPIRVWord> Args = BC->getArguments();
+  if (Args.size() != 3 && Args.size() != 4) {
+    LLVM_DEBUG(dbgs() << "TargetArchitecture has an unexpected operand "
+                         "count; ignoring.\n");
+    return;
+  }
   SmallVector<Metadata *, 4> Ops;
-  for (SPIRVWord ArgId : BC->getArguments())
-    Ops.push_back(ConstantAsMetadata::get(cast<ConstantInt>(transValue(
-        BC->getModule()->get<SPIRVValue>(ArgId), nullptr, nullptr))));
+  for (SPIRVWord ArgId : Args) {
+    auto *CI = dyn_cast<ConstantInt>(
+        transValue(BC->getModule()->get<SPIRVValue>(ArgId), nullptr, nullptr));
+    if (!CI || CI->getBitWidth() != 32) {
+      LLVM_DEBUG(dbgs() << "TargetArchitecture has a non-i32 operand; "
+                           "ignoring.\n");
+      return;
+    }
+    Ops.push_back(ConstantAsMetadata::get(CI));
+  }
   if (Ops.size() == 3)
     Ops.push_back(ConstantAsMetadata::get(getUInt32(M, 0)));
   M->getOrInsertNamedMetadata(kSPIRVMD::IGCATargetArchitecture)

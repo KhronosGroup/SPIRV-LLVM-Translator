@@ -6,10 +6,9 @@
 ; RUN: llvm-spirv -r %t.spv -o %t.rev.bc
 ; RUN: llvm-dis < %t.rev.bc | FileCheck %s --check-prefix=CHECK-LLVM
 
-; "c" and "r" may both be present, in either order; no real target needs
-; this yet, but the grammar allows it (Specifiers is a plain bitmask, so
-; Compute|Render is a valid value regardless of whether any real device
-; needs it). "a" ("exact") still only ever follows them.
+; "c" and "r" may both be present, in either order; the grammar allows it
+; (Specifiers is a plain bitmask, so Compute|Render is a valid value).
+; "a" ("exact") still only ever follows them.
 
 ; RC: ExtInstImport [[#Import:]] "NonSemantic.IGCA"
 ; RC: TypeInt [[#I32T:]] 32 0
