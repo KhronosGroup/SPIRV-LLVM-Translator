@@ -96,11 +96,8 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
   std::string FuncName = lowerLLVMIntrinsicName(Intrinsic);
   if (Intrinsic->isVolatile())
     FuncName += ".volatile";
-  // Only memset for now: adding a suffix for it won't lead to compatibility
-  // issue for old Reader, and can still be translated back as llvm.memset
-  // intrinsic. It may lead to compatibility issue for other intrinsics such as
-  // bswap because old Reader will read the suffixed name as an invalid
-  // intrinsic.
+  // Only memset is suffixed: readers rebuild it from the function type.
+  // Other helpers (e.g. bswap) would read back as invalid intrinsic names.
   bool IsVCMemset =
       isa<MemSetInst>(Intrinsic) &&
       Intrinsic->getFunction()->hasFnAttribute(kVCMetadata::VCFunction);

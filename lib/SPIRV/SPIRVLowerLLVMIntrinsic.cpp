@@ -185,6 +185,7 @@ void SPIRVLowerLLVMIntrinsicBase::visitIntrinsicInst(CallInst &I) {
 
   // The emulation module defines the helper under its plain name.
   Function *EmulationF = EmulationModule->getFunction(SPIRVFuncName);
+  assert(EmulationF && "Emulation module must define the helper");
   EmulationF->setName(HelperName);
   if (IsVC)
     EmulationF->addFnAttr(kVCMetadata::VCFunction);
