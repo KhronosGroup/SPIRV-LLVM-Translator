@@ -910,6 +910,12 @@ inline bool getParameterTypes(CallInst *CI, SmallVectorImpl<Type *> &ArgTys) {
   return getParameterTypes(CI->getCalledFunction(), ArgTys);
 }
 
+/// If F is a function template whose mangled return type is a pointer to a
+/// _BitInt narrower than 8 bits, return that integer type. Such an integer is
+/// held in a byte in memory, so a load or store through the returned pointer is
+/// a byte wide and does not tell its actual pointee type.
+Type *getReturnPointeeSubByteIntType(Function *F);
+
 enum class ParamSignedness { Signed = 0, Unsigned, Unknown };
 
 /// Extract signedness of return type and parameter types from a mangled
@@ -1162,48 +1168,48 @@ template <> inline void FPConvertToEncodingMap::init() {
        /*Saturate=*/true});
   add("ClampConvertFP16ToInt4INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::Integer,
-       internal::OpClampConvertFToSINTEL});
+       OpClampConvertFToSINTEL});
   add("ClampConvertBF16ToInt4INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::Integer,
-       internal::OpClampConvertFToSINTEL});
+       OpClampConvertFToSINTEL});
 
   add("StochasticRoundFP16ToE5M2INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::E5M2,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("StochasticRoundFP16ToE4M3INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::E4M3,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("StochasticRoundBF16ToE5M2INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::E5M2,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("StochasticRoundBF16ToE4M3INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::E4M3,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("StochasticRoundFP16ToE2M1INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::E2M1,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("StochasticRoundBF16ToE2M1INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::E2M1,
-       internal::OpStochasticRoundFToFINTEL});
+       OpStochasticRoundFToFINTEL});
   add("ClampStochasticRoundFP16ToInt4INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::Integer,
-       internal::OpClampStochasticRoundFToSINTEL});
+       OpClampStochasticRoundFToSINTEL});
   add("ClampStochasticRoundBF16ToInt4INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::Integer,
-       internal::OpClampStochasticRoundFToSINTEL});
+       OpClampStochasticRoundFToSINTEL});
 
   add("ClampStochasticRoundFP16ToE5M2INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::E5M2,
-       internal::OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
+       OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
   add("ClampStochasticRoundFP16ToE4M3INTEL",
       {FPEncodingWrap::IEEE754,      FPEncodingWrap::E4M3,
-       internal::OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
+       OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
   add("ClampStochasticRoundBF16ToE5M2INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::E5M2,
-       internal::OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
+       OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
   add("ClampStochasticRoundBF16ToE4M3INTEL",
       {FPEncodingWrap::BF16,         FPEncodingWrap::E4M3,
-       internal::OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
+       OpStochasticRoundFToFINTEL,                   /*Saturate=*/true});
 }
 
 // clang-format on
