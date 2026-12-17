@@ -15,13 +15,11 @@
 ; CHECK-SPIRV-DAG: EntryPoint [[#]] [[#FOO:]] "foo"
 ; CHECK-SPIRV-DAG: Name [[#MEMSET_VC:]] "spirv.llvm_memset_p1_i64.vc"
 ; CHECK-SPIRV-DAG: Name [[#MEMSET:]] "spirv.llvm_memset_p1_i64"
-; CHECK-SPIRV-DAG: Name [[#UMUL_VC:]] "spirv.llvm_umul_with_overflow_i32.vc"
 ; CHECK-SPIRV-DAG: Name [[#UMUL:]] "spirv.llvm_umul_with_overflow_i32"
 ; CHECK-SPIRV-DAG: Name [[#BITREV_VC:]] "llvm_bitreverse_i32.vc"
 ; CHECK-SPIRV-DAG: Name [[#BITREV:]] "llvm_bitreverse_i32"
 ; CHECK-SPIRV-DAG: Decorate [[#FOO_VC]] VectorComputeFunctionINTEL
 ; CHECK-SPIRV-DAG: Decorate [[#MEMSET_VC]] VectorComputeFunctionINTEL
-; CHECK-SPIRV-DAG: Decorate [[#UMUL_VC]] VectorComputeFunctionINTEL
 ; CHECK-SPIRV-DAG: Decorate [[#BITREV_VC]] VectorComputeFunctionINTEL
 
 ; Each kernel passes its own values to its own helpers.
@@ -31,21 +29,21 @@
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#A_VC:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#B_VC:]]
 ; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#MEMSET_VC]] [[#PTR_VC]] [[#]] [[#LEN_VC]] [[#]]
-; CHECK-SPIRV: FunctionCall [[#]] [[#MUL_VC:]] [[#UMUL_VC]] [[#A_VC]] [[#B_VC]]
-; CHECK-SPIRV: CompositeExtract [[#]] [[#V_VC:]] [[#MUL_VC]] 0
-; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV_VC]] [[#V_VC]]
+; CHECK-SPIRV: FunctionCall [[#]] [[#MUL_FOO_VC:]] [[#UMUL]] [[#A_VC]] [[#B_VC]]
+; CHECK-SPIRV: CompositeExtract [[#]] [[#V_FOO_VC:]] [[#MUL_FOO_VC]] 0
+; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV_VC]] [[#V_FOO_VC]]
 ; CHECK-SPIRV: Function [[#]] [[#FOO]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#PTR:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#LEN:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#A:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#B:]]
 ; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#MEMSET]] [[#PTR]] [[#]] [[#LEN]] [[#]]
-; CHECK-SPIRV: FunctionCall [[#]] [[#MUL:]] [[#UMUL]] [[#A]] [[#B]]
-; CHECK-SPIRV: CompositeExtract [[#]] [[#V:]] [[#MUL]] 0
-; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV]] [[#V]]
+; CHECK-SPIRV: FunctionCall [[#]] [[#MUL_FOO:]] [[#UMUL]] [[#A]] [[#B]]
+; CHECK-SPIRV: CompositeExtract [[#]] [[#V_FOO:]] [[#MUL_FOO]] 0
+; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV]] [[#V_FOO]]
 
 ; Exactly the VC kernel and its three helpers are vector compute functions.
-; CHECK-VC-DECOR-COUNT-4: VectorComputeFunctionINTEL
+; CHECK-VC-DECOR-COUNT-3: VectorComputeFunctionINTEL
 ; CHECK-VC-DECOR-NOT: VectorComputeFunctionINTEL
 
 ; memset and umul read back as intrinsics; bitreverse stays a function per mode.

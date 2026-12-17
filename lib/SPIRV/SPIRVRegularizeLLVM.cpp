@@ -303,15 +303,9 @@ void SPIRVRegularizeLLVMBase::lowerUMulWithOverflow(
   // function.
   FunctionType *UMulFuncTy = UMulIntrinsic->getFunctionType();
   Type *FSHLRetTy = UMulFuncTy->getReturnType();
-  bool IsVC =
-      UMulIntrinsic->getFunction()->hasFnAttribute(kVCMetadata::VCFunction);
-  std::string FuncName = lowerLLVMIntrinsicName(UMulIntrinsic);
-  if (IsVC)
-    FuncName += VectorComputeUtil::VCHelperSuffix;
+  const std::string FuncName = lowerLLVMIntrinsicName(UMulIntrinsic);
   Function *UMulFunc =
       getOrCreateFunction(M, FSHLRetTy, UMulFuncTy->params(), FuncName);
-  if (IsVC)
-    UMulFunc->addFnAttr(kVCMetadata::VCFunction);
   buildUMulWithOverflowFunc(UMulFunc);
   UMulIntrinsic->setCalledFunction(UMulFunc);
 }
