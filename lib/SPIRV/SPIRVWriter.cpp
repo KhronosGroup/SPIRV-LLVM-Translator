@@ -3020,8 +3020,9 @@ void addFuncPointerCallArgumentAttributes(CallInst *CI,
 
 #define ONE_STRING_DECORATION_CASE(NAME, NAMESPACE)                            \
   case NAMESPACE::Decoration##NAME: {                                          \
-    ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,             \
-                      #NAME " requires exactly 1 extra operand");              \
+    if (!ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,        \
+                           #NAME " requires exactly 1 extra operand"))         \
+      return;                                                                  \
     auto *StrDecoEO = dyn_cast<MDString>(DecoMD->getOperand(1));               \
     if (!ErrLog.checkError(StrDecoEO, SPIRVEC_InvalidLlvmModule,               \
                            #NAME " requires extra operand to be a string"))    \
@@ -3033,8 +3034,9 @@ void addFuncPointerCallArgumentAttributes(CallInst *CI,
 
 #define ONE_INT_DECORATION_CASE(NAME, NAMESPACE, TYPE)                         \
   case NAMESPACE::Decoration##NAME: {                                          \
-    ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,             \
-                      #NAME " requires exactly 1 extra operand");              \
+    if (!ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,        \
+                           #NAME " requires exactly 1 extra operand"))         \
+      return;                                                                  \
     auto *IntDecoEO =                                                          \
         mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));              \
     if (!ErrLog.checkError(IntDecoEO, SPIRVEC_InvalidLlvmModule,               \
@@ -3047,8 +3049,9 @@ void addFuncPointerCallArgumentAttributes(CallInst *CI,
 
 #define TWO_INT_DECORATION_CASE(NAME, NAMESPACE, TYPE1, TYPE2)                 \
   case NAMESPACE::Decoration##NAME: {                                          \
-    ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,             \
-                      #NAME " requires exactly 2 extra operands");             \
+    if (!ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,        \
+                           #NAME " requires exactly 2 extra operands"))        \
+      return;                                                                  \
     auto *IntDecoEO1 =                                                         \
         mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));              \
     if (!ErrLog.checkError(IntDecoEO1, SPIRVEC_InvalidLlvmModule,              \
@@ -3067,31 +3070,37 @@ void addFuncPointerCallArgumentAttributes(CallInst *CI,
     break;                                                                     \
   }
 
-void checkIsGlobalVar(SPIRVEntry *E, Decoration Dec) {
+bool checkIsGlobalVar(SPIRVEntry *E, Decoration Dec) {
   std::string ErrStr =
       SPIRVDecorationNameMap::map(Dec) + " can only be applied to a variable";
 
-  E->getErrorLog().checkError(E->isVariable(), SPIRVEC_InvalidModule, ErrStr);
+  if (!E->getErrorLog().checkError(E->isVariable(), SPIRVEC_InvalidModule,
+                                   ErrStr))
+    return false;
 
   auto AddrSpace = SPIRSPIRVAddrSpaceMap::rmap(
       static_cast<SPIRVVariableBase *>(E)->getStorageClass());
   ErrStr += " in a global (module) scope";
-  E->getErrorLog().checkError(AddrSpace == SPIRAS_Global, SPIRVEC_InvalidModule,
-                              ErrStr);
+  return E->getErrorLog().checkError(AddrSpace == SPIRAS_Global,
+                                     SPIRVEC_InvalidModule, ErrStr);
 }
 
 static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
   SPIRVErrorLog &ErrLog = Target->getErrorLog();
 
-  auto *ArgDecoMD = dyn_cast<MDNode>(MD);
-  assert(ArgDecoMD && "Decoration list must be a metadata node");
+  auto *ArgDecoMD = dyn_cast_or_null<MDNode>(MD);
+  if (!ErrLog.checkError(ArgDecoMD, SPIRVEC_InvalidLlvmModule,
+                         "Decoration list must be a metadata node"))
+    return;
   for (unsigned I = 0, E = ArgDecoMD->getNumOperands(); I != E; ++I) {
-    auto *DecoMD = dyn_cast<MDNode>(ArgDecoMD->getOperand(I));
+    auto *DecoMD = dyn_cast_or_null<MDNode>(ArgDecoMD->getOperand(I));
     if (!ErrLog.checkError(DecoMD, SPIRVEC_InvalidLlvmModule,
                            "Decoration does not name metadata"))
       return;
-    ErrLog.checkError(DecoMD->getNumOperands() > 0, SPIRVEC_InvalidLlvmModule,
-                      "Decoration metadata must have at least one operand");
+    if (!ErrLog.checkError(
+            DecoMD->getNumOperands() > 0, SPIRVEC_InvalidLlvmModule,
+            "Decoration metadata must have at least one operand"))
+      return;
     auto *DecoKindConst =
         mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(0));
     if (!ErrLog.checkError(DecoKindConst, SPIRVEC_InvalidLlvmModule,
@@ -3108,6 +3117,9 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
     case DecorationAlignment: {
       // Handle Alignment via SPIRVValue::setAlignment() to avoid duplicate
       // Alignment decorations.
+      if (!ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+                             "Alignment requires exactly 1 extra operand"))
+        return;
       auto *Alignment =
           mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(Alignment, SPIRVEC_InvalidLlvmModule,
@@ -3144,8 +3156,9 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
     case DecorationUniformId:
     case DecorationAlignmentId:
     case DecorationMaxByteOffsetId: {
-      ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
-                        "Id decoration requires exactly 1 extra operand");
+      if (!ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+                             "Id decoration requires exactly 1 extra operand"))
+        return;
       auto *ValEO = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               ValEO, SPIRVEC_InvalidLlvmModule,
@@ -3166,11 +3179,17 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
     case DecorationMMHostInterfaceLatencyINTEL:
     case DecorationMMHostInterfaceMaxBurstINTEL:
     case DecorationMMHostInterfaceWaitRequestINTEL: {
-      ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
-                        "MMHost Kernel Argument Annotation requires exactly 2 "
-                        "extra operands");
+      if (!ErrLog.checkError(
+              NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+              "MMHost Kernel Argument Annotation requires exactly 1 "
+              "extra operand"))
+        return;
       auto *DecoValEO1 =
           mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
+      if (!ErrLog.checkError(DecoValEO1, SPIRVEC_InvalidLlvmModule,
+                             "MMHost Kernel Argument Annotation requires "
+                             "extra operand to be an integer"))
+        return;
       Target->addDecorate(
           new SPIRVDecorate(DecoKind, Target, DecoValEO1->getZExtValue()));
       break;
@@ -3184,8 +3203,9 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
       break;
     }
     case DecorationMergeINTEL: {
-      ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-                        "MergeINTEL requires exactly 3 extra operands");
+      if (!ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+                             "MergeINTEL requires exactly 2 extra operands"))
+        return;
       auto *Name = dyn_cast<MDString>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               Name, SPIRVEC_InvalidLlvmModule,
@@ -3201,8 +3221,10 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
       break;
     }
     case DecorationLinkageAttributes: {
-      ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-                        "LinkageAttributes requires exactly 3 extra operands");
+      if (!ErrLog.checkError(
+              NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+              "LinkageAttributes requires exactly 2 extra operands"))
+        return;
       auto *Name = dyn_cast<MDString>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               Name, SPIRVEC_InvalidLlvmModule,
@@ -3221,11 +3243,14 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
 
     case spv::internal::DecorationHostAccessINTEL:
     case DecorationHostAccessINTEL: {
-      checkIsGlobalVar(Target, DecoKind);
+      if (!checkIsGlobalVar(Target, DecoKind))
+        return;
 
-      ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-                        "HostAccessINTEL requires exactly 2 extra operands "
-                        "after the decoration kind number");
+      if (!ErrLog.checkError(
+              NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+              "HostAccessINTEL requires exactly 2 extra operands "
+              "after the decoration kind number"))
+        return;
       auto *AccessMode =
           mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
@@ -3252,7 +3277,8 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
 
     case spv::internal::DecorationInitModeINTEL:
     case DecorationInitModeINTEL: {
-      checkIsGlobalVar(Target, DecoKind);
+      if (!checkIsGlobalVar(Target, DecoKind))
+        return;
       if (!ErrLog.checkError(
               static_cast<SPIRVVariableBase *>(Target)->getInitializer(),
               SPIRVEC_InvalidLlvmModule,
@@ -3260,8 +3286,9 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
               "scope) variable which has an Initializer operand"))
         return;
 
-      ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
-                        "InitModeINTEL requires exactly 1 extra operand");
+      if (!ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+                             "InitModeINTEL requires exactly 1 extra operand"))
+        return;
       auto *Trigger = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               Trigger, SPIRVEC_InvalidLlvmModule,
@@ -3279,9 +3306,12 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
       break;
     }
     case spv::internal::DecorationImplementInCSRINTEL: {
-      checkIsGlobalVar(Target, DecoKind);
-      ErrLog.checkError(NumOperands == 2, SPIRVEC_InvalidLlvmModule,
-                        "ImplementInCSRINTEL requires exactly 1 extra operand");
+      if (!checkIsGlobalVar(Target, DecoKind))
+        return;
+      if (!ErrLog.checkError(
+              NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+              "ImplementInCSRINTEL requires exactly 1 extra operand"))
+        return;
       auto *Value = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               Value, SPIRVEC_InvalidLlvmModule,
@@ -3293,10 +3323,12 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
       break;
     }
     case DecorationImplementInRegisterMapINTEL: {
-      checkIsGlobalVar(Target, DecoKind);
-      ErrLog.checkError(
-          NumOperands == 2, SPIRVEC_InvalidLlvmModule,
-          "ImplementInRegisterMapINTEL requires exactly 1 extra operand");
+      if (!checkIsGlobalVar(Target, DecoKind))
+        return;
+      if (!ErrLog.checkError(
+              NumOperands == 2, SPIRVEC_InvalidLlvmModule,
+              "ImplementInRegisterMapINTEL requires exactly 1 extra operand"))
+        return;
       auto *Value = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       if (!ErrLog.checkError(
               Value, SPIRVEC_InvalidLlvmModule,
@@ -3311,9 +3343,10 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
     }
 
     case DecorationCacheControlLoadINTEL: {
-      ErrLog.checkError(
-          NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-          "CacheControlLoadINTEL requires exactly 2 extra operands");
+      if (!ErrLog.checkError(
+              NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+              "CacheControlLoadINTEL requires exactly 2 extra operands"))
+        return;
       auto *CacheLevel =
           mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       auto *CacheControl =
@@ -3334,9 +3367,10 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
       break;
     }
     case DecorationCacheControlStoreINTEL: {
-      ErrLog.checkError(
-          NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-          "CacheControlStoreINTEL requires exactly 2 extra operands");
+      if (!ErrLog.checkError(
+              NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+              "CacheControlStoreINTEL requires exactly 2 extra operands"))
+        return;
       auto *CacheLevel =
           mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(1));
       auto *CacheControl =
@@ -3387,8 +3421,9 @@ static void transMetadataDecorations(Metadata *MD, SPIRVValue *Target) {
                              "must be integer."))
         return;
 
-      ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
-                        "At most 2 extra operands expected.");
+      if (!ErrLog.checkError(NumOperands == 3, SPIRVEC_InvalidLlvmModule,
+                             "At most 2 extra operands expected."))
+        return;
       Target->addDecorate(new SPIRVDecorate(DecoKind, Target,
                                             DecoValEO1->getZExtValue(),
                                             DecoValEO2->getZExtValue()));
