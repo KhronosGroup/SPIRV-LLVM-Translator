@@ -116,6 +116,24 @@ void SPIRVLowerBoolBase::visitICmpInst(ICmpInst &I) {
   replace(&I, NewI);
 }
 
+// The writer lowers llvm.scmp/llvm.ucmp to relational compares, so widen bool
+// operands to the result type first.
+void SPIRVLowerBoolBase::visitIntrinsicInst(IntrinsicInst &I) {
+  Intrinsic::ID IID = I.getIntrinsicID();
+  if (IID != Intrinsic::scmp && IID != Intrinsic::ucmp)
+    return;
+  if (!isBoolType(I.getArgOperand(0)->getType()))
+    return;
+  auto *Ty = I.getType();
+  bool IsSigned = IID == Intrinsic::scmp;
+  auto *Zero = getScalarOrVectorConstantInt(Ty, 0, false);
+  auto *One = getScalarOrVectorConstantInt(Ty, IsSigned ? ~0 : 1, IsSigned);
+  IRBuilder<> Builder(&I);
+  Value *A = Builder.CreateSelect(I.getArgOperand(0), One, Zero);
+  Value *B = Builder.CreateSelect(I.getArgOperand(1), One, Zero);
+  replace(&I, Builder.CreateIntrinsicWithoutFolding(Ty, IID, {A, B}));
+}
+
 void SPIRVLowerBoolBase::handleExtInstructions(Instruction &I) {
   auto *Op = I.getOperand(0);
   if (isBoolType(Op->getType())) {

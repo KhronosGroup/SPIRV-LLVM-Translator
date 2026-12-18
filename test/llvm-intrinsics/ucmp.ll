@@ -82,12 +82,17 @@ target triple = "spir64-unknown-unknown"
 
 ; CHECK-SPIRV: Constant [[#TypeI32]] [[#CmpI32I64ConstMinusOne:]] 4294967295 
 
+; CHECK-SPIRV: Constant [[#TypeI8]] [[#ExtI1ConstZero:]] 0
+; CHECK-SPIRV: Constant [[#TypeI8]] [[#ExtI1ConstOne:]] 1
+
 ; CHECK-SPIRV: TypeBool [[#TypeBool:]]
 ; CHECK-SPIRV: TypeVector [[#TypeV4I8:]] [[#TypeI8]] 4 
 ; CHECK-SPIRV: TypeVector [[#TypeVBool:]] [[#TypeBool]] 4
 ; CHECK-SPIRV: TypeVector [[#TypeV4I16:]] [[#TypeI16]] 4 
 ; CHECK-SPIRV: TypeVector [[#TypeV4I32:]] [[#TypeI32]] 4 
 ; CHECK-SPIRV: TypeVector [[#TypeV4I64:]] [[#TypeI64]] 4 
+; CHECK-SPIRV: TypeVector [[#TypeV2I8:]] [[#TypeI8]] 2
+; CHECK-SPIRV: TypeVector [[#TypeV2Bool:]] [[#TypeBool]] 2
 
 ; CHECK-SPIRV: ConstantComposite [[#TypeV4I8]] [[#CmpV4I8ConstOne:]] [[#CmpV4I8ConstOneElem]] [[#CmpV4I8ConstOneElem]] [[#CmpV4I8ConstOneElem]]
 ; CHECK-SPIRV: ConstantComposite [[#TypeV4I8]] [[#CmpV4I8ConstZero:]] [[#CmpV4I8ConstZeroElem]] [[#CmpV4I8ConstZeroElem]] [[#CmpV4I8ConstZeroElem]]
@@ -104,6 +109,9 @@ target triple = "spir64-unknown-unknown"
 ; CHECK-SPIRV: ConstantComposite [[#TypeV4I64]] [[#CmpV4I64ConstOne:]] [[#CmpV4I64ConstOneElem]] [[#CmpV4I64ConstOneElem]] [[#CmpV4I64ConstOneElem]]
 ; CHECK-SPIRV: ConstantComposite [[#TypeV4I64]] [[#CmpV4I64ConstZero:]] [[#CmpV4I64ConstZeroElem]] [[#CmpV4I64ConstZeroElem]] [[#CmpV4I64ConstZeroElem]]
 ; CHECK-SPIRV: ConstantComposite [[#TypeV4I64]] [[#CmpV4I64ConstMinusOne:]] [[#CmpV4I64ConstMinusOneElem]] [[#CmpV4I64ConstMinusOneElem]] [[#CmpV4I64ConstMinusOneElem]]
+
+; CHECK-SPIRV: ConstantNull [[#TypeV2I8]] [[#ExtV2I1ConstZero:]]
+; CHECK-SPIRV: ConstantComposite [[#TypeV2I8]] [[#ExtV2I1ConstOne:]] [[#ExtI1ConstOne]] [[#ExtI1ConstOne]]
 
 ; CHECK-SPIRV: ULessThanEqual [[#TypeBool]] [[#CmpI8Res1:]] [[#]] [[#]]
 ; CHECK-SPIRV: ULessThan [[#TypeBool]] [[#CmpI8Res2:]] [[#]] [[#]]
@@ -305,6 +313,30 @@ define dso_local noundef range(i32 -1, 2) i32 @compare_i32i64(i64 noundef %0, i6
   ret i32 %3
 }
 
+; Bool args are widened to the result type, as there are no relational
+; compares on OpTypeBool.
+; CHECK-SPIRV: FunctionParameter [[#TypeBool]] [[#BoolA:]]
+; CHECK-SPIRV: FunctionParameter [[#TypeBool]] [[#BoolB:]]
+; CHECK-SPIRV: Select [[#TypeI8]] [[#ExtA:]] [[#BoolA]] [[#ExtI1ConstOne]] [[#ExtI1ConstZero]]
+; CHECK-SPIRV: Select [[#TypeI8]] [[#ExtB:]] [[#BoolB]] [[#ExtI1ConstOne]] [[#ExtI1ConstZero]]
+; CHECK-SPIRV: ULessThanEqual [[#TypeBool]] [[#]] [[#ExtA]] [[#ExtB]]
+; CHECK-SPIRV: ULessThan [[#TypeBool]] [[#]] [[#ExtA]] [[#ExtB]]
+define dso_local noundef range(i8 -1, 2) i8 @compare_i8i1(i1 noundef %0, i1 noundef %1) local_unnamed_addr #0 {
+  %3 = tail call i8 @llvm.ucmp.i8.i1(i1 %0, i1 %1)
+  ret i8 %3
+}
+
+; CHECK-SPIRV: FunctionParameter [[#TypeV2Bool]] [[#BoolVA:]]
+; CHECK-SPIRV: FunctionParameter [[#TypeV2Bool]] [[#BoolVB:]]
+; CHECK-SPIRV: Select [[#TypeV2I8]] [[#ExtVA:]] [[#BoolVA]] [[#ExtV2I1ConstOne]] [[#ExtV2I1ConstZero]]
+; CHECK-SPIRV: Select [[#TypeV2I8]] [[#ExtVB:]] [[#BoolVB]] [[#ExtV2I1ConstOne]] [[#ExtV2I1ConstZero]]
+; CHECK-SPIRV: ULessThanEqual [[#TypeV2Bool]] [[#]] [[#ExtVA]] [[#ExtVB]]
+; CHECK-SPIRV: ULessThan [[#TypeV2Bool]] [[#]] [[#ExtVA]] [[#ExtVB]]
+define dso_local noundef range(i8 -1, 2) <2 x i8> @compare_v2i8v2i1(<2 x i1> noundef %0, <2 x i1> noundef %1) local_unnamed_addr #0 {
+  %3 = tail call <2 x i8> @llvm.ucmp.v2i8.v2i1(<2 x i1> %0, <2 x i1> %1)
+  ret <2 x i8> %3
+}
+
 ; Res type equal to arg type, scalar.
 declare i8 @llvm.ucmp.i8.i8(i8, i8) #1
 declare i16 @llvm.ucmp.i16.i16(i16, i16) #1
@@ -330,6 +362,10 @@ declare i64 @llvm.ucmp.i64.i32(i32, i32) #1
 declare i8 @llvm.ucmp.i8.i64(i64, i64) #1
 declare i16 @llvm.ucmp.i16.i64(i64, i64) #1
 declare i32 @llvm.ucmp.i32.i64(i64, i64) #1
+
+; Bool args.
+declare i8 @llvm.ucmp.i8.i1(i1, i1) #1
+declare <2 x i8> @llvm.ucmp.v2i8.v2i1(<2 x i1>, <2 x i1>) #1
 
 attributes #0 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="x86-64" "target-features"="+cmov,+cx8,+fxsr,+mmx,+sse,+sse2,+x87" "tune-cpu"="generic" }
 attributes #1 = { nocallback nofree nosync nounwind speculatable willreturn memory(none) }
