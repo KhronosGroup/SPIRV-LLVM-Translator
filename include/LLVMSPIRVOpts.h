@@ -260,6 +260,11 @@ public:
   void setUseLLVMTarget(bool Flag) noexcept { UseLLVMTarget = Flag; }
   bool getUseLLVMTarget() const noexcept { return UseLLVMTarget; }
 
+  void setIGCATarget(std::string Target) noexcept {
+    IGCATarget = std::move(Target);
+  }
+  llvm::StringRef getIGCATarget() const noexcept { return IGCATarget; }
+
   void setFnVarCategory(uint32_t Category) noexcept {
     FnVarCategory = Category;
   }
@@ -376,6 +381,10 @@ private:
 
   // Convert LLVM to SPIR-V using the LLVM SPIR-V Backend target
   bool UseLLVMTarget = false;
+
+  // IGCA target (e.g. "igca_20c") to emit as a NonSemantic.IGCA
+  // TargetArchitecture instruction.
+  std::string IGCATarget = "";
 };
 
 } // namespace SPIRV
