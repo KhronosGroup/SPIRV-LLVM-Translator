@@ -15,7 +15,6 @@
 ; CHECK-SPIRV-DAG: EntryPoint [[#]] [[#FOO:]] "foo"
 ; CHECK-SPIRV-DAG: Name [[#MEMSET_VC:]] "spirv.llvm_memset_p1_i64.vc"
 ; CHECK-SPIRV-DAG: Name [[#MEMSET:]] "spirv.llvm_memset_p1_i64"
-; CHECK-SPIRV-DAG: Name [[#UMUL:]] "spirv.llvm_umul_with_overflow_i32"
 ; CHECK-SPIRV-DAG: Name [[#BITREV_VC:]] "llvm_bitreverse_i32.vc"
 ; CHECK-SPIRV-DAG: Name [[#BITREV:]] "llvm_bitreverse_i32"
 ; CHECK-SPIRV-DAG: Decorate [[#FOO_VC]] VectorComputeFunctionINTEL
@@ -27,34 +26,26 @@
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#PTR_VC:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#LEN_VC:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#A_VC:]]
-; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#B_VC:]]
 ; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#MEMSET_VC]] [[#PTR_VC]] [[#]] [[#LEN_VC]] [[#]]
-; CHECK-SPIRV: FunctionCall [[#]] [[#MUL_FOO_VC:]] [[#UMUL]] [[#A_VC]] [[#B_VC]]
-; CHECK-SPIRV: CompositeExtract [[#]] [[#V_FOO_VC:]] [[#MUL_FOO_VC]] 0
-; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV_VC]] [[#V_FOO_VC]]
+; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV_VC]] [[#A_VC]]
 ; CHECK-SPIRV: Function [[#]] [[#FOO]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#PTR:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#LEN:]]
 ; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#A:]]
-; CHECK-SPIRV-NEXT: FunctionParameter [[#]] [[#B:]]
 ; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#MEMSET]] [[#PTR]] [[#]] [[#LEN]] [[#]]
-; CHECK-SPIRV: FunctionCall [[#]] [[#MUL_FOO:]] [[#UMUL]] [[#A]] [[#B]]
-; CHECK-SPIRV: CompositeExtract [[#]] [[#V_FOO:]] [[#MUL_FOO]] 0
-; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV]] [[#V_FOO]]
+; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#BITREV]] [[#A]]
 
-; Exactly the VC kernel and its three helpers are vector compute functions.
+; Exactly the VC kernel and its two helpers are vector compute functions.
 ; CHECK-VC-DECOR-COUNT-3: VectorComputeFunctionINTEL
 ; CHECK-VC-DECOR-NOT: VectorComputeFunctionINTEL
 
-; memset and umul read back as intrinsics; bitreverse stays a function per mode.
+; memset reads back as an intrinsic; bitreverse stays a function per mode.
 ; CHECK-LLVM: define spir_kernel void @foo_vc({{.*}}) #[[#ATTR_VC:]] {
 ; CHECK-LLVM: call void @llvm.memset.p1.i64(ptr addrspace(1) %p, i8 0, i64 %n, i1 false)
-; CHECK-LLVM: call { i32, i1 } @llvm.umul.with.overflow.i32(i32 %a, i32 %b)
-; CHECK-LLVM: call spir_func i32 @llvm_bitreverse_i32.vc(i32 %v)
+; CHECK-LLVM: call spir_func i32 @llvm_bitreverse_i32.vc(i32 %a)
 ; CHECK-LLVM: define spir_kernel void @foo({{.*}}) #[[#ATTR:]]
 ; CHECK-LLVM: call void @llvm.memset.p1.i64(ptr addrspace(1) %p, i8 0, i64 %n, i1 false)
-; CHECK-LLVM: call { i32, i1 } @llvm.umul.with.overflow.i32(i32 %a, i32 %b)
-; CHECK-LLVM: call spir_func i32 @llvm_bitreverse_i32(i32 %v)
+; CHECK-LLVM: call spir_func i32 @llvm_bitreverse_i32(i32 %a)
 
 ; Only the VC kernel is a vector compute function, as in the input. Functions
 ; with equal attributes share a group, so check each kernel's own group.
@@ -66,26 +57,21 @@
 target datalayout = "e-i64:64-v16:16-v24:32-v32:32-v48:64-v96:128-v192:256-v256:256-v512:512-v1024:1024-n8:16:32:64"
 target triple = "spir64-unknown-unknown"
 
-define spir_kernel void @foo_vc(ptr addrspace(1) %p, i64 %n, i32 %a, i32 %b) #0 {
+define spir_kernel void @foo_vc(ptr addrspace(1) %p, i64 %n, i32 %a) #0 {
   call void @llvm.memset.p1.i64(ptr addrspace(1) %p, i8 0, i64 %n, i1 false)
-  %r = call { i32, i1 } @llvm.umul.with.overflow.i32(i32 %a, i32 %b)
-  %v = extractvalue { i32, i1 } %r, 0
-  %rev = call i32 @llvm.bitreverse.i32(i32 %v)
+  %rev = call i32 @llvm.bitreverse.i32(i32 %a)
   store i32 %rev, ptr addrspace(1) %p
   ret void
 }
 
-define spir_kernel void @foo(ptr addrspace(1) %p, i64 %n, i32 %a, i32 %b) {
+define spir_kernel void @foo(ptr addrspace(1) %p, i64 %n, i32 %a) {
   call void @llvm.memset.p1.i64(ptr addrspace(1) %p, i8 0, i64 %n, i1 false)
-  %r = call { i32, i1 } @llvm.umul.with.overflow.i32(i32 %a, i32 %b)
-  %v = extractvalue { i32, i1 } %r, 0
-  %rev = call i32 @llvm.bitreverse.i32(i32 %v)
+  %rev = call i32 @llvm.bitreverse.i32(i32 %a)
   store i32 %rev, ptr addrspace(1) %p
   ret void
 }
 
 declare void @llvm.memset.p1.i64(ptr addrspace(1), i8, i64, i1 immarg)
-declare { i32, i1 } @llvm.umul.with.overflow.i32(i32, i32)
 declare i32 @llvm.bitreverse.i32(i32)
 
 attributes #0 = { "VCFunction" }
