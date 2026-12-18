@@ -958,6 +958,45 @@ LLVMToSPIRVBase::getSPIRVFunctionType(SPIRVType *RT,
   return It->second;
 }
 
+static bool hasAccessBelowAlignment(const Argument *Arg, Align PointeeAlign) {
+  SmallVector<const Value *, 8> Worklist{Arg};
+  SmallPtrSet<const Value *, 8> Visited{Arg};
+  while (!Worklist.empty()) {
+    const Value *V = Worklist.pop_back_val();
+    for (const Use &U : V->uses()) {
+      const User *Usr = U.getUser();
+      unsigned OpNo = U.getOperandNo();
+      std::optional<Align> AccessAlign;
+      if (const auto *LI = dyn_cast<LoadInst>(Usr))
+        AccessAlign = LI->getAlign();
+      else if (const auto *SI = dyn_cast<StoreInst>(Usr)) {
+        if (OpNo == StoreInst::getPointerOperandIndex())
+          AccessAlign = SI->getAlign();
+      } else if (const auto *RMW = dyn_cast<AtomicRMWInst>(Usr)) {
+        if (OpNo == AtomicRMWInst::getPointerOperandIndex())
+          AccessAlign = RMW->getAlign();
+      } else if (const auto *CX = dyn_cast<AtomicCmpXchgInst>(Usr)) {
+        if (OpNo == AtomicCmpXchgInst::getPointerOperandIndex())
+          AccessAlign = CX->getAlign();
+      } else if (const auto *MI = dyn_cast<MemIntrinsic>(Usr)) {
+        if (OpNo == 0)
+          AccessAlign = MI->getDestAlign().valueOrOne();
+        else if (const auto *MTI = dyn_cast<MemTransferInst>(MI);
+                 MTI && OpNo == 1)
+          AccessAlign = MTI->getSourceAlign().valueOrOne();
+      } else if (isa<GetElementPtrInst, AddrSpaceCastInst, BitCastInst, PHINode,
+                     SelectInst>(Usr)) {
+        if (Visited.insert(Usr).second)
+          Worklist.push_back(Usr);
+        continue;
+      }
+      if (AccessAlign && *AccessAlign < PointeeAlign)
+        return true;
+    }
+  }
+  return false;
+}
+
 SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
   if (auto *BF = getTranslatedValue(F))
     return static_cast<SPIRVFunction *>(BF);
@@ -1054,6 +1093,17 @@ SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
                                      .valueOrOne()
                                      .value();
       BA->setAlignment(AlignmentBytes);
+    } else if (!I->hasByValAttr() && BA->getType()->isTypePointer()) {
+      // A pointer parameter is assumed to be aligned to its pointee type,
+      // which is inferred from uses and may be wider than the accesses.
+      auto *PtrTy =
+          dyn_cast<TypedPointerType>(Scavenger->getScavengedType(&*I));
+      Type *PointeeTy = PtrTy ? PtrTy->getElementType() : nullptr;
+      if (PointeeTy && PointeeTy->isSized()) {
+        Align PointeeAlign = F->getDataLayout().getABITypeAlign(PointeeTy);
+        if (PointeeAlign > 1 && hasAccessBelowAlignment(&*I, PointeeAlign))
+          BA->setAlignment(1);
+      }
     }
     if (BM->isAllowedToUseVersion(VersionNumber::SPIRV_1_1) &&
         Attrs.hasParamAttr(ArgNo, Attribute::Dereferenceable))
