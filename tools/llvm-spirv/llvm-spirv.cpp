@@ -278,6 +278,12 @@ static cl::opt<SPIRV::BuiltinFormat> SPIRVBuiltinFormat(
         clEnumValN(SPIRV::BuiltinFormat::Global, "global",
                    "Use globals to represent SPIR-V builtin variables")));
 
+static cl::opt<std::string> SPIRVIGCATarget(
+    "spirv-igca-target",
+    cl::desc("IGCA target the module is compiled for (e.g. igca_20c). Emits "
+             "a NonSemantic.IGCA TargetArchitecture instruction."),
+    cl::value_desc("igca_<N>[c|r|cr|rc][a]"), cl::init(""));
+
 static std::string removeExt(const std::string &FileName) {
   size_t Pos = FileName.find_last_of(".");
   if (Pos != std::string::npos)
@@ -750,6 +756,20 @@ int main(int Ac, char **Av) {
     if (!IsReverse)
       Opts.setAllowedToUseExtension(
           SPIRV::ExtensionID::SPV_KHR_non_semantic_info);
+  }
+
+  if (SPIRVIGCATarget.getNumOccurrences() != 0) {
+    if (SPIRVIGCATarget.getNumOccurrences() > 1) {
+      errs() << "Error: --spirv-igca-target cannot be used more than once\n";
+      return -1;
+    } else if (IsReverse) {
+      errs() << "Note: --spirv-igca-target option ignored as it only "
+                "affects translation from LLVM IR to SPIR-V\n";
+    } else {
+      Opts.setIGCATarget(SPIRVIGCATarget);
+      Opts.setAllowedToUseExtension(
+          SPIRV::ExtensionID::SPV_KHR_non_semantic_info);
+    }
   }
 
   if (SPIRVAllowUnknownIntrinsics.getNumOccurrences() != 0) {
