@@ -958,6 +958,22 @@ LLVMToSPIRVBase::getSPIRVFunctionType(SPIRVType *RT,
   return It->second;
 }
 
+static bool hasAlignmentParamDecoration(const Function *F, unsigned ArgNo) {
+  const MDNode *MD = F->getMetadata(SPIRV_MD_PARAMETER_DECORATIONS);
+  if (!MD || ArgNo >= MD->getNumOperands())
+    return false;
+  const auto *ArgMD = dyn_cast<MDNode>(MD->getOperand(ArgNo));
+  if (!ArgMD)
+    return false;
+  return any_of(ArgMD->operands(), [](const MDOperand &Op) {
+    const auto *DecoMD = dyn_cast<MDNode>(Op);
+    if (!DecoMD || DecoMD->getNumOperands() == 0)
+      return false;
+    const auto *Kind = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(0));
+    return Kind && Kind->getZExtValue() == DecorationAlignment;
+  });
+}
+
 static bool hasAccessBelowAlignment(const Argument *Arg, Align PointeeAlign) {
   SmallVector<const Value *, 8> Worklist{Arg};
   SmallPtrSet<const Value *, 8> Visited{Arg};
@@ -975,9 +991,6 @@ static bool hasAccessBelowAlignment(const Argument *Arg, Align PointeeAlign) {
       } else if (const auto *RMW = dyn_cast<AtomicRMWInst>(Usr)) {
         if (OpNo == AtomicRMWInst::getPointerOperandIndex())
           AccessAlign = RMW->getAlign();
-      } else if (const auto *CX = dyn_cast<AtomicCmpXchgInst>(Usr)) {
-        if (OpNo == AtomicCmpXchgInst::getPointerOperandIndex())
-          AccessAlign = CX->getAlign();
       } else if (const auto *MI = dyn_cast<MemIntrinsic>(Usr)) {
         if (OpNo == 0)
           AccessAlign = MI->getDestAlign().valueOrOne();
@@ -988,6 +1001,19 @@ static bool hasAccessBelowAlignment(const Argument *Arg, Align PointeeAlign) {
                      SelectInst>(Usr)) {
         if (Visited.insert(Usr).second)
           Worklist.push_back(Usr);
+        continue;
+      } else if (const auto *CB = dyn_cast<CallBase>(Usr)) {
+        const Function *Callee = CB->getCalledFunction();
+        if (!Callee || Callee->isDeclaration() || !CB->isArgOperand(&U) ||
+            OpNo >= Callee->arg_size())
+          continue;
+        // Accesses in the callee are relative to an argument that is already
+        // known to be aligned.
+        Align ArgAlign = std::max(CB->getParamAlign(OpNo).valueOrOne(),
+                                  Callee->getParamAlign(OpNo).valueOrOne());
+        if (ArgAlign < PointeeAlign &&
+            Visited.insert(Callee->getArg(OpNo)).second)
+          Worklist.push_back(Callee->getArg(OpNo));
         continue;
       }
       if (AccessAlign && *AccessAlign < PointeeAlign)
@@ -1093,7 +1119,8 @@ SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
                                      .valueOrOne()
                                      .value();
       BA->setAlignment(AlignmentBytes);
-    } else if (!I->hasByValAttr() && BA->getType()->isTypePointer()) {
+    } else if (!I->hasByValAttr() && BA->getType()->isTypePointer() &&
+               !hasAlignmentParamDecoration(F, ArgNo)) {
       // A pointer parameter is assumed to be aligned to its pointee type,
       // which is inferred from uses and may be wider than the accesses.
       auto *PtrTy =

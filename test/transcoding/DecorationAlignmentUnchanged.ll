@@ -10,8 +10,11 @@ target triple = "spir64-unknown-unknown"
 %struct.S = type { i32, i32 }
 
 ; CHECK: Name [[ATTR:[0-9]+]] "attr"
+; CHECK: Name [[ALIGNED_ARG:[0-9]+]] "aligned.arg"
 ; CHECK-NOT: Alignment
 ; CHECK: Decorate [[ATTR]] Alignment 2
+; CHECK-NOT: Alignment
+; CHECK: Decorate [[ALIGNED_ARG]] Alignment 4
 ; CHECK-NOT: Alignment
 
 define spir_kernel void @test_aligned(ptr addrspace(1) %aligned, i64 %id) {
@@ -44,6 +47,23 @@ entry:
   store i8 0, ptr %byte.ptr, align 1
   ret void
 }
+
+define spir_kernel void @test_call_aligned(ptr addrspace(1) %call.aligned, i64 %id) {
+entry:
+  %ptr = getelementptr inbounds i32, ptr addrspace(1) %call.aligned, i64 %id
+  store i32 0, ptr addrspace(1) %ptr, align 4
+  call spir_func void @aligned_helper(ptr addrspace(1) %call.aligned, i64 %id)
+  ret void
+}
+
+define internal spir_func void @aligned_helper(ptr addrspace(1) align 4 %aligned.arg, i64 %id) #0 {
+entry:
+  %byte.ptr = getelementptr inbounds i8, ptr addrspace(1) %aligned.arg, i64 %id
+  store i8 0, ptr addrspace(1) %byte.ptr, align 1
+  ret void
+}
+
+attributes #0 = { noinline }
 
 !opencl.spir.version = !{!0}
 !spirv.Source = !{!1}
