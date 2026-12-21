@@ -3621,6 +3621,82 @@ bool LLVMToSPIRVBase::transBuiltinSet() {
   return true;
 }
 
+// Decodes an IGCA target like "igca_20ca" into the (Architecture,
+// Specifiers) operands of a NonSemantic.IGCA TargetArchitecture
+// instruction. Returns false if Value is not an IGCA target.
+//
+// The spelling is a superset of upstream's device table
+// (IntelGPUTargetParser.def), which only ever has one of "c"/"r" and
+// doesn't check the number or specifier combination against real
+// devices. The NonSemantic.IGCA spec doesn't define this spelling either;
+// it defines only the resulting operands.
+static bool parseIGCATarget(StringRef Value, uint32_t &Architecture,
+                            uint32_t &Specifiers) {
+  if (!Value.consume_front("igca_"))
+    return false;
+  StringRef Digits =
+      Value.take_while([](char C) { return C >= '0' && C <= '9'; });
+  // No real device uses Architecture 0 (see IntelGPUTargetParser.def), and
+  // some consumers already use 0 to mean "no IGCA target", so it can never
+  // be a legitimate value here.
+  if (Digits.getAsInteger(10, Architecture) || Architecture == 0)
+    return false;
+  Value = Value.drop_front(Digits.size());
+
+  // "c"/"r" may appear in either order but not repeated; "a" only
+  // follows them. Bare "a" is undefined by the spec and not a real
+  // spelling either way.
+  Specifiers = 0;
+  auto ConsumeSpecifier = [&](StringRef Char, NonSemanticIGCA::Specifiers Bit) {
+    if ((Specifiers & Bit) || !Value.consume_front(Char))
+      return false;
+    Specifiers |= Bit;
+    return true;
+  };
+  // At most one "c" and one "r", so two passes suffice regardless of order.
+  for (int I = 0; I != 2; ++I)
+    if (!ConsumeSpecifier("c", NonSemanticIGCA::Compute) &&
+        !ConsumeSpecifier("r", NonSemanticIGCA::Render))
+      break;
+  if (Specifiers != 0 && Value.consume_front("a"))
+    Specifiers |= NonSemanticIGCA::Exact;
+  return Value.empty();
+}
+
+bool LLVMToSPIRVBase::transIGCATargetArchitecture() {
+  StringRef Target = BM->getIGCATarget();
+  if (Target.empty())
+    return true;
+  uint32_t Architecture = 0, Specifiers = 0;
+  if (!BM->getErrorLog().checkError(
+          parseIGCATarget(Target, Architecture, Specifiers),
+          SPIRVEC_InvalidIGCATarget, Target.str()))
+    return false;
+
+  SPIRVId EISId;
+  if (!BM->importBuiltinSet(
+          SPIRVBuiltinSetNameMap::map(SPIRVEIS_NonSemantic_IGCA), &EISId))
+    return false;
+  if (!BM->isAllowedToUseVersion(VersionNumber::SPIRV_1_6))
+    BM->addExtension(SPIRV::ExtensionID::SPV_KHR_non_semantic_info);
+  else
+    BM->setMinSPIRVVersion(VersionNumber::SPIRV_1_6);
+
+  auto *I32Ty = BM->addIntegerType(32);
+  std::vector<SPIRVWord> Ops;
+  constexpr uint32_t IGCAMajorVersion = 1;
+  constexpr uint32_t IGCAMinorVersion = 0;
+  Ops.push_back(BM->addConstant(I32Ty, IGCAMajorVersion)->getId());
+  Ops.push_back(BM->addConstant(I32Ty, IGCAMinorVersion)->getId());
+  Ops.push_back(BM->addConstant(I32Ty, Architecture)->getId());
+  if (Specifiers != 0)
+    Ops.push_back(BM->addConstant(I32Ty, Specifiers)->getId());
+
+  BM->addIGCATargetArchitecture(transType(Type::getVoidTy(M->getContext())),
+                                Ops);
+  return true;
+}
+
 /// Translate sampler* spcv.cast(i32 arg) or
 /// sampler* __translate_sampler_initializer(i32 arg)
 /// Three cases are possible:
@@ -4527,6 +4603,35 @@ bool allowDecorateWithLatencyControlINTEL(IntrinsicInst *II) {
   return false;
 }
 
+// High half of the double-width product of A and B; the low half is stored
+// to Lo if it is not null.
+// Not all consumers support the struct returned by OpSMulExtended/
+// OpUMulExtended, so they are only used for types mul_hi does not cover.
+SPIRVValue *LLVMToSPIRVBase::transMulHi(bool IsSigned, Type *Ty, SPIRVValue *A,
+                                        SPIRVValue *B, SPIRVBasicBlock *BB,
+                                        SPIRVValue **Lo) {
+  SPIRVType *STy = transType(Ty);
+  unsigned BitWidth = Ty->getScalarSizeInBits();
+  auto *VecTy = dyn_cast<FixedVectorType>(Ty);
+  if ((BitWidth == 8 || BitWidth == 16 || BitWidth == 32 || BitWidth == 64) &&
+      (!VecTy || isValidVectorSize(VecTy->getNumElements()))) {
+    SPIRVValue *Hi =
+        BM->addExtInst(STy, BM->getExtInstSetId(SPIRVEIS_OpenCL),
+                       IsSigned ? OpenCLLIB::SMul_hi : OpenCLLIB::UMul_hi,
+                       std::vector<SPIRVValue *>{A, B}, BB);
+    if (Lo)
+      *Lo = BM->addBinaryInst(OpIMul, STy, A, B, BB);
+    return Hi;
+  }
+  SPIRVValue *Mul =
+      BM->addBinaryInst(IsSigned ? OpSMulExtended : OpUMulExtended,
+                        transType(StructType::get(Ty, Ty)), A, B, BB);
+  SPIRVValue *Hi = BM->addCompositeExtractInst(STy, Mul, {1}, BB);
+  if (Lo)
+    *Lo = BM->addCompositeExtractInst(STy, Mul, {0}, BB);
+  return Hi;
+}
+
 SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
                                                 SPIRVBasicBlock *BB) {
   auto GetMemoryAccess =
@@ -5157,13 +5262,10 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
 
     // The result is bits [Scale, Scale + BitWidth) of the full product.
     bool IsSigned = IID == Intrinsic::smulh || IID == Intrinsic::smul_fix;
-    Op MulOp = IsSigned ? OpSMulExtended : OpUMulExtended;
-    SPIRVValue *Mul = BM->addBinaryInst(
-        MulOp, transType(StructType::get(ValTy, ValTy)), A, B, BB);
-    SPIRVValue *Hi = BM->addCompositeExtractInst(Ty, Mul, {1}, BB);
     if (Scale == BitWidth)
-      return Hi;
-    SPIRVValue *Lo = BM->addCompositeExtractInst(Ty, Mul, {0}, BB);
+      return transMulHi(IsSigned, ValTy, A, B, BB);
+    SPIRVValue *Lo = nullptr;
+    SPIRVValue *Hi = transMulHi(IsSigned, ValTy, A, B, BB, &Lo);
     SPIRVValue *LoBits =
         BM->addBinaryInst(OpShiftRightLogical, Ty, Lo,
                           transValue(ConstantInt::get(ValTy, Scale), BB), BB);
@@ -5199,11 +5301,8 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
     SPIRVValue *Overflow = nullptr;
     if (IID == Intrinsic::smul_with_overflow) {
       // Overflow iff the high half is not the sign extension of the low half.
-      SPIRVValue *Ext = BM->addBinaryInst(
-          OpSMulExtended, transType(StructType::get(OpLLVMTy, OpLLVMTy)), A, B,
-          BB);
-      Res = BM->addCompositeExtractInst(OpTy, Ext, {0}, BB);
-      SPIRVValue *High = BM->addCompositeExtractInst(OpTy, Ext, {1}, BB);
+      SPIRVValue *High =
+          transMulHi(/*IsSigned=*/true, OpLLVMTy, A, B, BB, &Res);
       SPIRVValue *Sign = BM->addBinaryInst(
           OpShiftRightArithmetic, OpTy, Res,
           transValue(
@@ -6873,6 +6972,8 @@ bool LLVMToSPIRVBase::translate() {
   if (!transExtension())
     return false;
   if (!transBuiltinSet())
+    return false;
+  if (!transIGCATargetArchitecture())
     return false;
   if (!transAddressingMode())
     return false;

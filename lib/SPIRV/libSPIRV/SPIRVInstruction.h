@@ -2055,6 +2055,7 @@ public:
             ExtSetKind == SPIRVEIS_NonSemantic_Shader_DebugInfo_100 ||
             ExtSetKind == SPIRVEIS_NonSemantic_Shader_DebugInfo_200 ||
             ExtSetKind == SPIRVEIS_NonSemantic_AuxData ||
+            ExtSetKind == SPIRVEIS_NonSemantic_IGCA ||
             ExtSetKind == SPIRVEIS_NonSemantic_Unknown) &&
            "not supported");
   }
@@ -2072,6 +2073,9 @@ public:
       break;
     case SPIRVEIS_NonSemantic_AuxData:
       getEncoder(O) << ExtOpNonSemanticAuxData;
+      break;
+    case SPIRVEIS_NonSemantic_IGCA:
+      getEncoder(O) << ExtOpNonSemanticIGCA;
       break;
     case SPIRVEIS_NonSemantic_Unknown:
       getEncoder(O) << ExtOp;
@@ -2097,6 +2101,9 @@ public:
       break;
     case SPIRVEIS_NonSemantic_AuxData:
       getDecoder(I) >> ExtOpNonSemanticAuxData;
+      break;
+    case SPIRVEIS_NonSemantic_IGCA:
+      getDecoder(I) >> ExtOpNonSemanticIGCA;
       break;
     case SPIRVEIS_NonSemantic_Unknown:
       getDecoder(I) >> ExtOp;
@@ -2175,6 +2182,7 @@ protected:
     OCLExtOpKind ExtOpOCL;
     SPIRVDebugExtOpKind ExtOpDebug;
     NonSemanticAuxDataOpKind ExtOpNonSemanticAuxData;
+    NonSemanticIGCAOpKind ExtOpNonSemanticIGCA;
   };
   std::vector<SPIRVExtInst *> ContinuedInstructions;
 };
@@ -2607,7 +2615,7 @@ public:
 
   SPIRVCapVec getRequiredCapability() const override {
     if (isDeviceBarrier()) {
-      return getVec(internal::CapabilityDeviceBarrierINTEL);
+      return getVec(CapabilityDeviceBarrierINTEL);
     }
     return SPIRVInstruction::getRequiredCapability();
   }
@@ -4924,10 +4932,10 @@ public:
 _SPIRV_OP(FSigmoidINTEL)
 #undef _SPIRV_OP
 
-class SPIRVFPConversionFtoFINTELInstBase : public SPIRVInstTemplateBase {
+class SPIRVFPConversionFToFINTELInstBase : public SPIRVInstTemplateBase {
 public:
   SPIRVCapVec getRequiredCapability() const override {
-    return getVec(internal::CapabilityFloatConversionsFtoFINTEL);
+    return getVec(CapabilityFloatConversionsFToFINTEL);
   }
 
   std::optional<ExtensionID> getRequiredExtension() const override {
@@ -4936,13 +4944,19 @@ public:
 };
 
 #define _SPIRV_OP_FTOF(x, ...)                                                 \
-  typedef SPIRVInstTemplate<SPIRVFPConversionFtoFINTELInstBase,                \
+  typedef SPIRVInstTemplate<SPIRVFPConversionFToFINTELInstBase, Op##x##INTEL,  \
+                            __VA_ARGS__>                                       \
+      SPIRV##x##INTEL;
+_SPIRV_OP_FTOF(StochasticRoundFToF, true, 5, true)
+#undef _SPIRV_OP_FTOF
+
+#define _SPIRV_OP_FTOF_INTERNAL(x, ...)                                        \
+  typedef SPIRVInstTemplate<SPIRVFPConversionFToFINTELInstBase,                \
                             internal::Op##x##INTEL, __VA_ARGS__>               \
       SPIRV##x##INTEL;
-_SPIRV_OP_FTOF(ClampConvertFToF, true, 4, false)
-_SPIRV_OP_FTOF(StochasticRoundFToF, true, 5, true)
-_SPIRV_OP_FTOF(ClampStochasticRoundFToF, true, 5, true)
-#undef _SPIRV_OP_FTOF
+_SPIRV_OP_FTOF_INTERNAL(ClampConvertFToF, true, 4, false)
+_SPIRV_OP_FTOF_INTERNAL(ClampStochasticRoundFToF, true, 5, true)
+#undef _SPIRV_OP_FTOF_INTERNAL
 
 class SPIRVSubgroupBitcastShuffleINTELInst : public SPIRVInstTemplateBase {
 public:
@@ -4958,10 +4972,10 @@ typedef SPIRVInstTemplate<SPIRVSubgroupBitcastShuffleINTELInst,
                           OpSubgroupBitcastShuffleINTEL, true, 4>
     SPIRVSubgroupBitcastShuffleINTEL;
 
-class SPIRVFPConversionFtoSINTELInstBase : public SPIRVInstTemplateBase {
+class SPIRVFPConversionFToSINTELInstBase : public SPIRVInstTemplateBase {
 public:
   SPIRVCapVec getRequiredCapability() const override {
-    return getVec(internal::CapabilityFloatConversionsFtoSINTEL);
+    return getVec(CapabilityFloatConversionsFToSINTEL);
   }
 
   std::optional<ExtensionID> getRequiredExtension() const override {
@@ -4970,8 +4984,8 @@ public:
 };
 
 #define _SPIRV_OP_FTOS(x, ...)                                                 \
-  typedef SPIRVInstTemplate<SPIRVFPConversionFtoSINTELInstBase,                \
-                            internal::Op##x##INTEL, __VA_ARGS__>               \
+  typedef SPIRVInstTemplate<SPIRVFPConversionFToSINTELInstBase, Op##x##INTEL,  \
+                            __VA_ARGS__>                                       \
       SPIRV##x##INTEL;
 _SPIRV_OP_FTOS(ClampConvertFToS, true, 4, false)
 _SPIRV_OP_FTOS(ClampStochasticRoundFToS, true, 5, true)

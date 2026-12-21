@@ -81,6 +81,7 @@ enum SPIRVExtInstSetKind {
   SPIRVEIS_NonSemantic_Shader_DebugInfo_100,
   SPIRVEIS_NonSemantic_Shader_DebugInfo_200,
   SPIRVEIS_NonSemantic_AuxData,
+  SPIRVEIS_NonSemantic_IGCA,
   // Sentinel kind for any "NonSemantic.*" extended instruction set the
   // translator does not recognize.
   SPIRVEIS_NonSemantic_Unknown,
@@ -140,6 +141,7 @@ template <> inline void SPIRVMap<SPIRVExtInstSetKind, std::string>::init() {
   add(SPIRVEIS_NonSemantic_Shader_DebugInfo_200,
       "NonSemantic.Shader.DebugInfo.200");
   add(SPIRVEIS_NonSemantic_AuxData, "NonSemantic.AuxData");
+  add(SPIRVEIS_NonSemantic_IGCA, "NonSemantic.IGCA");
 }
 typedef SPIRVMap<SPIRVExtInstSetKind, std::string> SPIRVBuiltinSetNameMap;
 
@@ -583,12 +585,12 @@ template <> inline void SPIRVMap<BuiltIn, SPIRVCapVec>::init() {
   ADD_VEC_INIT(BuiltInSubgroupLtMask, {CapabilityGroupNonUniformBallot});
   ADD_VEC_INIT(BuiltInVertexIndex, {CapabilityShader});
   ADD_VEC_INIT(BuiltInInstanceIndex, {CapabilityShader});
+  ADD_VEC_INIT(BuiltInDeviceBarrierExecutionValidINTEL,
+               {CapabilityDeviceBarrierINTEL});
   ADD_VEC_INIT(internal::BuiltInSubDeviceIDINTEL,
                {internal::CapabilityHWThreadQueryINTEL});
   ADD_VEC_INIT(internal::BuiltInGlobalHWThreadIDINTEL,
                {internal::CapabilityHWThreadQueryINTEL});
-  ADD_VEC_INIT(internal::BuiltInDeviceBarrierValidINTEL,
-               {internal::CapabilityDeviceBarrierINTEL});
 }
 
 template <> inline void SPIRVMap<MemorySemanticsMask, SPIRVCapVec>::init() {
