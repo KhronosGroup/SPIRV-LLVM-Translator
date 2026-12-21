@@ -2028,10 +2028,15 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
   // Translation of instructions
   int OpCode = BV->getOpCode();
   switch (OpCode) {
-  case OpVariableLengthArrayINTEL: {
-    auto *VLA = static_cast<SPIRVVariableLengthArrayINTEL *>(BV);
-    llvm::Type *Ty = transType(BV->getType()->getPointerElementType());
-    llvm::Value *ArrSize = transValue(VLA->getOperand(0), F, BB);
+  case OpVariableLengthArrayINTEL:
+  case OpUntypedVariableLengthArrayINTEL: {
+    auto *VLA = static_cast<SPIRVVariableLengthArrayINTELInstBase *>(BV);
+    bool IsUntyped = OpCode == OpUntypedVariableLengthArrayINTEL;
+    llvm::Type *Ty =
+        transType(IsUntyped ? BM->get<SPIRVType>(VLA->getOpWord(0))
+                            : BV->getType()->getPointerElementType());
+    llvm::Value *ArrSize =
+        transValue(VLA->getOperand(IsUntyped ? 1 : 0), F, BB);
     return mapValue(BV,
                     new AllocaInst(Ty, M->getDataLayout().getAllocaAddrSpace(),
                                    ArrSize, BV->getName(), BB));

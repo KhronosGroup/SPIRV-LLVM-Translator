@@ -665,6 +665,8 @@ template <> inline void SPIRVMap<Capability, std::string>::init() {
   add(CapabilitySubgroupMatrixMultiplyAccumulateINTEL,
       "SubgroupMatrixMultiplyAccumulateINTEL");
   add(CapabilityTernaryBitwiseFunctionINTEL, "TernaryBitwiseFunctionINTEL");
+  add(CapabilityUntypedVariableLengthArrayINTEL,
+      "UntypedVariableLengthArrayINTEL");
   add(CapabilityFMAKHR, "FMAKHR");
   add(CapabilityPredicatedIOINTEL, "PredicatedIOINTEL");
   add(CapabilityAbortKHR, "AbortKHR");
