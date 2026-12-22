@@ -21,8 +21,8 @@ entry:
 }
 
 ; CHECK-SPIRV: TypeInt [[#I32:]] 32 0
-; CHECK-SPIRV: Undef [[#I32]] [[#UNDEF:]]
 ; CHECK-SPIRV: Constant [[#I32]] [[#LEN:]] 4
+; CHECK-SPIRV: Undef [[#I32]] [[#UNDEF:]]
 ; CHECK-SPIRV: TypeArray [[#ARR:]] [[#I32]] [[#LEN]]
 ; CHECK-SPIRV: ConstantComposite [[#ARR]] [[#CC:]] [[#UNDEF]] [[#UNDEF]] [[#UNDEF]] [[#UNDEF]]
 ; CHECK-SPIRV: Variable {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} [[#CC]]
