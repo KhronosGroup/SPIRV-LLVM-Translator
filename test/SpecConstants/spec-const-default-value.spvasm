@@ -1,0 +1,63 @@
+; Check that -spec-const-info reports the default value of each scalar
+; specialization constant as a zero-extended bit pattern.
+
+; REQUIRES: spirv-as
+; RUN: spirv-as --target-env spv1.0 -o %t.spv %s
+; RUN: spirv-val %t.spv
+; RUN: llvm-spirv -spec-const-info %t.spv | FileCheck %s
+
+; CHECK: Number of scalar specialization constants in the module = 10
+; CHECK: Spec const id = 1, size in bytes = 1, type = i8, default value = 0xff{{$}}
+; CHECK: Spec const id = 2, size in bytes = 2, type = i16, default value = 0xfffe{{$}}
+; CHECK: Spec const id = 3, size in bytes = 4, type = i32, default value = 0xfffffffd{{$}}
+; CHECK: Spec const id = 4, size in bytes = 8, type = i64, default value = 0xfffffffffffffffc{{$}}
+; CHECK: Spec const id = 5, size in bytes = 1, type = i8, default value = 0x7f{{$}}
+; CHECK: Spec const id = 6, size in bytes = 1, type = i1, default value = 0x1{{$}}
+; CHECK: Spec const id = 7, size in bytes = 1, type = i1, default value = 0x0{{$}}
+; CHECK: Spec const id = 8, size in bytes = 2, type = f16, default value = 0x3800{{$}}
+; CHECK: Spec const id = 9, size in bytes = 4, type = f32, default value = 0x3fc00000{{$}}
+; CHECK: Spec const id = 10, size in bytes = 8, type = f64, default value = 0x4004000000000000{{$}}
+
+               OpCapability Addresses
+               OpCapability Kernel
+               OpCapability Int8
+               OpCapability Int16
+               OpCapability Int64
+               OpCapability Float16
+               OpCapability Float64
+               OpMemoryModel Physical64 OpenCL
+               OpEntryPoint Kernel %kernel "k"
+               OpDecorate %sc_i8 SpecId 1
+               OpDecorate %sc_i16 SpecId 2
+               OpDecorate %sc_i32 SpecId 3
+               OpDecorate %sc_i64 SpecId 4
+               OpDecorate %sc_u8 SpecId 5
+               OpDecorate %sc_true SpecId 6
+               OpDecorate %sc_false SpecId 7
+               OpDecorate %sc_half SpecId 8
+               OpDecorate %sc_float SpecId 9
+               OpDecorate %sc_double SpecId 10
+       %void = OpTypeVoid
+       %fnty = OpTypeFunction %void
+       %char = OpTypeInt 8 0
+      %short = OpTypeInt 16 0
+        %int = OpTypeInt 32 0
+       %long = OpTypeInt 64 0
+       %bool = OpTypeBool
+       %half = OpTypeFloat 16
+      %float = OpTypeFloat 32
+     %double = OpTypeFloat 64
+      %sc_i8 = OpSpecConstant %char 255
+     %sc_i16 = OpSpecConstant %short 65534
+     %sc_i32 = OpSpecConstant %int 4294967293
+     %sc_i64 = OpSpecConstant %long 18446744073709551612
+      %sc_u8 = OpSpecConstant %char 127
+    %sc_true = OpSpecConstantTrue %bool
+   %sc_false = OpSpecConstantFalse %bool
+    %sc_half = OpSpecConstant %half 0.5
+   %sc_float = OpSpecConstant %float 1.5
+  %sc_double = OpSpecConstant %double 2.5
+     %kernel = OpFunction %void None %fnty
+      %entry = OpLabel
+               OpReturn
+               OpFunctionEnd

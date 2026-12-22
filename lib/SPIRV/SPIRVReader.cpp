@@ -6478,8 +6478,14 @@ static bool getSpecConstInfoImpl(std::istream &IS, SPIRVModule *BM,
         if (TypeString == "")
           return false;
 
-        SpecConstInfo.emplace_back(
-            SpecConstInfoTy({SpecConstIdLiteral, SpecConstSize, TypeString}));
+        uint64_t DefaultValue = 0;
+        if (D.OpCode == OpSpecConstantTrue)
+          DefaultValue = 1;
+        else if (D.OpCode == OpSpecConstant)
+          DefaultValue = static_cast<SPIRVConstant *>(C)->getZExtIntValue();
+
+        SpecConstInfo.emplace_back(SpecConstInfoTy(
+            {SpecConstIdLiteral, SpecConstSize, TypeString, DefaultValue}));
       }
       break;
     }

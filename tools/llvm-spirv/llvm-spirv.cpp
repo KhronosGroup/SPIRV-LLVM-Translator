@@ -1146,7 +1146,8 @@ int main(int Ac, char **Av) {
     for (auto &SpecConst : SpecConstInfo)
       std::cout << "Spec const id = " << SpecConst.ID
                 << ", size in bytes = " << SpecConst.Size
-                << ", type = " << SpecConst.Type << "\n";
+                << ", type = " << SpecConst.Type << ", default value = 0x"
+                << std::hex << SpecConst.DefaultValue << std::dec << "\n";
   }
 
   if (SPIRVPrintReport) {
