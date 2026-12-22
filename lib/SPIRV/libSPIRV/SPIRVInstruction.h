@@ -4678,22 +4678,16 @@ protected:
       uint64_t OperandsMask = OperandsConst->getZExtIntValue();
 
       // FP4 operand bits
-      constexpr uint64_t FP4Mask =
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat4E2M1INTELMask |
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat4E2M1INTELMask;
+      const uint64_t FP4Mask =
+          MatrixMultiplyAccumulateOperandsMatrixAPackedFloat4E2M1INTELMask |
+          MatrixMultiplyAccumulateOperandsMatrixBPackedFloat4E2M1INTELMask;
 
       // FP8 operand bits
-      constexpr uint64_t FP8Mask =
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E4M3INTELMask |
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E4M3INTELMask |
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E5M2INTELMask |
-          spv::internal::
-              IMatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E5M2INTELMask;
+      const uint64_t FP8Mask =
+          MatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E4M3INTELMask |
+          MatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E4M3INTELMask |
+          MatrixMultiplyAccumulateOperandsMatrixAPackedFloat8E5M2INTELMask |
+          MatrixMultiplyAccumulateOperandsMatrixBPackedFloat8E5M2INTELMask;
 
       std::string InstName = OpCodeNameMap::map(getOpCode());
 
@@ -4707,6 +4701,8 @@ protected:
                 InstName + " with FP4 operand flags requires this extension");
         getModule()->addExtension(
             ExtensionID::SPV_INTEL_subgroup_matrix_multiply_accumulate_float4);
+        getModule()->addCapability(
+            CapabilityFloat4MatrixMultiplyAccumulateINTEL);
       }
 
       if ((OperandsMask & FP8Mask) != 0) {
@@ -4719,6 +4715,8 @@ protected:
                 InstName + " with FP8 operand flags requires this extension");
         getModule()->addExtension(
             ExtensionID::SPV_INTEL_subgroup_matrix_multiply_accumulate_float8);
+        getModule()->addCapability(
+            CapabilityFloat8MatrixMultiplyAccumulateINTEL);
       }
     }
   }

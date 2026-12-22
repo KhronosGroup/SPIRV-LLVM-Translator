@@ -951,6 +951,10 @@ public:
       return ExtensionID::SPV_INTEL_vector_compute;
     case CapabilitySubgroupBitcastShuffleINTEL:
       return ExtensionID::SPV_INTEL_subgroup_bitcast_shuffle;
+    case CapabilityFloat8MatrixMultiplyAccumulateINTEL:
+      return ExtensionID::SPV_INTEL_subgroup_matrix_multiply_accumulate_float8;
+    case CapabilityFloat4MatrixMultiplyAccumulateINTEL:
+      return ExtensionID::SPV_INTEL_subgroup_matrix_multiply_accumulate_float4;
     case internal::CapabilitySubgroupRequirementsINTEL:
       return ExtensionID::SPV_INTEL_subgroup_requirements;
     case CapabilityFPFastMathModeINTEL:

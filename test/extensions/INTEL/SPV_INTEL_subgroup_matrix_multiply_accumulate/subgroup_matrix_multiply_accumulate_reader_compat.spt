@@ -1,0 +1,67 @@
+; Verify that the Reader can still consume the module without the new
+; Float4/Float8MatrixMultiplyAccumulateINTEL capabilities (added by
+; Revision 2 of SPV_INTEL_subgroup_matrix_multiply_accumulate_float4/float8
+; extensions) when FP4/8 MMA operands exist, for backward compatibility.
+
+; RUN: llvm-spirv -to-binary %s -o %t.spv
+; RUN: llvm-spirv -r %t.spv -o %t.rev.bc
+; RUN: llvm-dis %t.rev.bc -o - | FileCheck %s
+
+; CHECK-LABEL: define spir_func <4 x float> @mma_fp4
+; CHECK: call spir_func <4 x float> @_Z45__spirv_SubgroupMatrixMultiplyAccumulateINTELiDv4_cDv8_cDv4_fi(i32 8, <4 x i8> %a, <8 x i8> %b, <4 x float> %c, i32 262144)
+; CHECK-LABEL: define spir_func <4 x float> @mma_fp8
+; CHECK: call spir_func <4 x float> @_Z45__spirv_SubgroupMatrixMultiplyAccumulateINTELiDv4_cDv8_cDv4_fi(i32 8, <4 x i8> %a, <8 x i8> %b, <4 x float> %c, i32 16384)
+
+119734787 65536 393231 24 0
+2 Capability Addresses
+2 Capability Linkage
+2 Capability Kernel
+2 Capability Vector16
+2 Capability Int8
+2 Capability SubgroupMatrixMultiplyAccumulateINTEL
+13 Extension "SPV_INTEL_subgroup_matrix_multiply_accumulate"
+15 Extension "SPV_INTEL_subgroup_matrix_multiply_accumulate_float4"
+15 Extension "SPV_INTEL_subgroup_matrix_multiply_accumulate_float8"
+5 ExtInstImport 1 "OpenCL.std"
+3 MemoryModel 2 2
+3 Source 3 200000
+4 Name 8 "mma_fp4"
+3 Name 9 "c"
+3 Name 10 "a"
+3 Name 11 "b"
+4 Name 12 "entry"
+3 Name 15 "r"
+4 Name 17 "mma_fp8"
+3 Name 18 "c"
+3 Name 19 "a"
+3 Name 20 "b"
+4 Name 21 "entry"
+3 Name 22 "r"
+6 Decorate 8 LinkageAttributes "mma_fp4" Export
+6 Decorate 17 LinkageAttributes "mma_fp8" Export
+4 TypeInt 4 8 0
+4 TypeInt 13 32 0
+4 Constant 13 14 8
+4 Constant 13 16 262144
+4 Constant 13 23 16384
+3 TypeFloat 2 32
+4 TypeVector 3 2 4
+4 TypeVector 5 4 4
+4 TypeVector 6 4 8
+6 TypeFunction 7 3 3 5 6
+5 Function 3 8 0 7
+3 FunctionParameter 3 9
+3 FunctionParameter 5 10
+3 FunctionParameter 6 11
+2 Label 12
+8 SubgroupMatrixMultiplyAccumulateINTEL 3 15 14 10 11 9 262144
+2 ReturnValue 15
+1 FunctionEnd
+5 Function 3 17 0 7
+3 FunctionParameter 3 18
+3 FunctionParameter 5 19
+3 FunctionParameter 6 20
+2 Label 21
+8 SubgroupMatrixMultiplyAccumulateINTEL 3 22 14 19 20 18 16384
+2 ReturnValue 22
+1 FunctionEnd
