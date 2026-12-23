@@ -2771,9 +2771,9 @@ public:
       }
       break;
     }
-    case internal::OpConvertHandleToImageINTEL:
-    case internal::OpConvertHandleToSamplerINTEL:
-    case internal::OpConvertHandleToSampledImageINTEL:
+    case OpConvertHandleToImageINTEL:
+    case OpConvertHandleToSamplerINTEL:
+    case OpConvertHandleToSampledImageINTEL:
       addUnsignedArg(0);
       break;
     case OpGenericPtrMemSemantics:
