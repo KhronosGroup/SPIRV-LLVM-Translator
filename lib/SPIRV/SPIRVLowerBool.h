@@ -60,6 +60,7 @@ public:
   virtual void visitUIToFPInst(llvm::UIToFPInst &I);
   virtual void visitSIToFPInst(llvm::SIToFPInst &I);
   virtual void visitICmpInst(llvm::ICmpInst &I);
+  virtual void visitIntrinsicInst(llvm::IntrinsicInst &I);
   bool runLowerBool(llvm::Module &M);
 
 private:
