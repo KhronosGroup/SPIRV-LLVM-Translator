@@ -243,6 +243,11 @@ public:
   }
   BuiltinFormat getBuiltinFormat() const noexcept { return SPIRVBuiltinFormat; }
 
+  void setIGCATarget(std::string Target) noexcept {
+    IGCATarget = std::move(Target);
+  }
+  llvm::StringRef getIGCATarget() const noexcept { return IGCATarget; }
+
   SPIRVDbgErrorHandlingKinds getErrorHandlingKind() const noexcept {
     return ErrorHandling;
   }
@@ -301,6 +306,10 @@ private:
   bool PreserveAuxData = false;
 
   BuiltinFormat SPIRVBuiltinFormat = BuiltinFormat::Function;
+
+  // IGCA target (e.g. "igca_20c") to emit as a NonSemantic.IGCA
+  // TargetArchitecture instruction.
+  std::string IGCATarget = "";
 };
 
 } // namespace SPIRV
