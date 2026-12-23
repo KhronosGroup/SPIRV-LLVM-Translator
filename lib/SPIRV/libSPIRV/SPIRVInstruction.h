@@ -1989,6 +1989,7 @@ public:
             ExtSetKind == SPIRVEIS_NonSemantic_Shader_DebugInfo_100 ||
             ExtSetKind == SPIRVEIS_NonSemantic_Shader_DebugInfo_200 ||
             ExtSetKind == SPIRVEIS_NonSemantic_AuxData ||
+            ExtSetKind == SPIRVEIS_NonSemantic_IGCA ||
             ExtSetKind == SPIRVEIS_NonSemantic_Unknown) &&
            "not supported");
   }
@@ -2006,6 +2007,9 @@ public:
       break;
     case SPIRVEIS_NonSemantic_AuxData:
       getEncoder(O) << ExtOpNonSemanticAuxData;
+      break;
+    case SPIRVEIS_NonSemantic_IGCA:
+      getEncoder(O) << ExtOpNonSemanticIGCA;
       break;
     case SPIRVEIS_NonSemantic_Unknown:
       getEncoder(O) << ExtOp;
@@ -2031,6 +2035,9 @@ public:
       break;
     case SPIRVEIS_NonSemantic_AuxData:
       getDecoder(I) >> ExtOpNonSemanticAuxData;
+      break;
+    case SPIRVEIS_NonSemantic_IGCA:
+      getDecoder(I) >> ExtOpNonSemanticIGCA;
       break;
     case SPIRVEIS_NonSemantic_Unknown:
       getDecoder(I) >> ExtOp;
@@ -2109,6 +2116,7 @@ protected:
     OCLExtOpKind ExtOpOCL;
     SPIRVDebugExtOpKind ExtOpDebug;
     NonSemanticAuxDataOpKind ExtOpNonSemanticAuxData;
+    NonSemanticIGCAOpKind ExtOpNonSemanticIGCA;
   };
   std::vector<SPIRVExtInst *> ContinuedInstructions;
 };
