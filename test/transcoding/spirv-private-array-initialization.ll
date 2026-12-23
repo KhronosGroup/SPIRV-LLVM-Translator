@@ -23,11 +23,9 @@
 ; CHECK-SPIRV: Variable [[i32x3_ptr]] [[arr:[0-9]+]] 7
 ; CHECK-SPIRV: Variable [[i32x3_ptr]] [[arr2:[0-9]+]] 7
 ;
-; CHECK-SPIRV: Bitcast [[i32x3_ptr]] [[arr_i8_ptr:[0-9]+]] [[arr]]
-; CHECK-SPIRV: CopyMemorySized [[arr_i8_ptr]] [[test_arr]] [[twelve]] 2 4
+; CHECK-SPIRV: CopyMemorySized [[arr]] [[test_arr]] [[twelve]] 2 4
 ;
-; CHECK-SPIRV: Bitcast [[i32x3_ptr]] [[arr2_i8_ptr:[0-9]+]] [[arr2]]
-; CHECK-SPIRV: CopyMemorySized [[arr2_i8_ptr]] [[test_arr2]] [[twelve]] 2 4
+; CHECK-SPIRV: CopyMemorySized [[arr2]] [[test_arr2]] [[twelve]] 2 4
 
 ; CHECK-LLVM:@__const.test.arr = internal addrspace(2) constant [3 x i32] [i32 1, i32 2, i32 3], align 4 
 ; CHECK-LLVM-DAG:@__const.test.arr2 = internal addrspace(2) constant [3 x i32] [i32 1, i32 2, i32 3], align 4 

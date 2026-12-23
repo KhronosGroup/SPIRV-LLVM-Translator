@@ -250,6 +250,10 @@ SPIRVValue *LLVMToSPIRVBase::getTranslatedValue(const Value *V) const {
   return nullptr;
 }
 
+bool LLVMToSPIRVBase::isFoldedBitCast(const Value *V) const {
+  return FoldedBitCasts.contains(V);
+}
+
 bool LLVMToSPIRVBase::isKernel(Function *F) {
   if (F->getCallingConv() == CallingConv::SPIR_KERNEL)
     return true;
@@ -1678,6 +1682,9 @@ SPIRVValue *LLVMToSPIRVBase::transValue(Value *V, SPIRVBasicBlock *BB,
   auto *BV = transValueWithoutDecoration(V, BB, CreateForward, FuncTrans);
   if (!BV)
     return nullptr;
+  // The operand keeps its own name and decorations.
+  if (isFoldedBitCast(V))
+    return BV;
   // Only translate decorations for non-forward instructions.  Forward
   // instructions will have their decorations translated when the actual
   // instruction is seen and rewritten to a real SPIR-V instruction.
@@ -1831,6 +1838,15 @@ SPIRVValue *LLVMToSPIRVBase::transUnaryInst(UnaryInstruction *U,
 
   auto *Op = transValue(U->getOperand(0), BB, true, FuncTransMode::Pointer);
   SPIRVType *TransTy = transScavengedType(U);
+  // OpBitcast requires different operand and result types.
+  if (BOC == OpBitcast && Op->getType() == TransTy) {
+    // Forward references and decorations need a separate id.
+    if (ValueMap.count(U) || Op->isForward() ||
+        U->hasMetadata(SPIRV_MD_DECORATIONS))
+      return BM->addCopyObjectInst(TransTy, Op, BB);
+    FoldedBitCasts.insert(U);
+    return Op;
+  }
   return BM->addUnaryInst(transBoolOpCode(Op, BOC), TransTy, Op, BB);
 }
 
