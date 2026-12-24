@@ -98,6 +98,7 @@ public:
   SPIRVType *transScavengedType(Value *V);
 
   SPIRVValue *getTranslatedValue(const Value *) const;
+  bool isFoldedBitCast(const Value *V) const;
 
   spv::LoopControlMask getLoopControl(const Instruction *Branch,
                                       std::vector<SPIRVWord> &Parameters);
@@ -204,6 +205,8 @@ private:
                                   const std::vector<SPIRVType *> &Args);
 
   LLVMToSPIRVValueMap ValueMap;
+  /// Same-type bitcasts that are mapped to their operand.
+  SmallPtrSet<const Value *, 16> FoldedBitCasts;
   LLVMToSPIRVMetadataMap IndexGroupArrayMap;
   SPIRVWord SrcLang;
   SPIRVWord SrcLangVer;

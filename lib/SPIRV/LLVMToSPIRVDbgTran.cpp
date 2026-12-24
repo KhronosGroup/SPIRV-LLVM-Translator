@@ -212,6 +212,8 @@ void LLVMToSPIRVDbgTran::transLocationInfo() {
               continue;
           }
         }
+        if (SPIRVWriter->isFoldedBitCast(&I))
+          continue;
         V = SPIRVWriter->getTranslatedValue(&I);
         if (!V || isConstantOpCode(V->getOpCode()))
           continue;

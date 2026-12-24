@@ -19,18 +19,14 @@ target triple = "spir-unknown-unknown"
 ; CHECK-SPIRV: UntypedVariableKHR [[#PTRTY]] [[#IPTR:]] 7 [[#INT]]
 ; CHECK-SPIRV: UntypedVariableKHR [[#PTRTY]] [[#FPTR:]] 7 [[#FLOAT]]
 
-; This bitcast seems redundant, it appears because of the Type Scavenger.
-; TODO: Investigate and fix if possible.
-; CHECK-SPIRV: Bitcast [[#PTRTY]] [[#IPTRI:]] [[#IPTR]]
-; CHECK-SPIRV: Phi [[#PTRTY]] [[#PTR1:]] [[#PTR2:]] [[#]] [[#IPTRI]]
+; CHECK-SPIRV: Phi [[#PTRTY]] [[#PTR1:]] [[#PTR2:]] [[#]] [[#IPTR]]
 ; CHECK-SPIRV: Phi [[#PTRTY]] [[#PTR2]] [[#PTR1]] [[#]] [[#FPTR]]
 
 ; CHECK-LLVM: %iptr = alloca i32, align 4
 ; CHECK-LLVM: %fptr = alloca float, align 4
-; CHECK-LLVM: %0 = bitcast ptr %iptr to ptr
 ; CHECK-LLVM: br label %loop
 
-; CHECK-LLVM: %ptr1 = phi ptr [ %ptr2, %loop ], [ %0, %entry ]
+; CHECK-LLVM: %ptr1 = phi ptr [ %ptr2, %loop ], [ %iptr, %entry ]
 ; CHECK-LLVM: %ptr2 = phi ptr [ %ptr1, %loop ], [ %fptr, %entry ]
 ; CHECK-LLVM: %cond = phi i32 [ 0, %entry ], [ %cond.next, %loop ]
 ; CHECK-LLVM: %cond.next = add i32 %cond, 1

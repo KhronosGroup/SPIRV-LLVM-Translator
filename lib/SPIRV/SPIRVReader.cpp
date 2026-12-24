@@ -2511,8 +2511,13 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
   case OpCopyObject: {
     SPIRVCopyObject *CO = static_cast<SPIRVCopyObject *>(BV);
     auto *Ty = transType(CO->getOperand()->getType());
+    if (Ty->isPointerTy())
+      return mapValue(
+          BV, new BitCastInst(transValue(CO->getOperand(), F, BB), Ty, "", BB));
+    // Avoid stack growth in loops.
     AllocaInst *AI =
-        new AllocaInst(Ty, M->getDataLayout().getAllocaAddrSpace(), "", BB);
+        new AllocaInst(Ty, M->getDataLayout().getAllocaAddrSpace(), "",
+                       F->getEntryBlock().getFirstInsertionPt());
     new StoreInst(transValue(CO->getOperand(), F, BB), AI, BB);
     LoadInst *LI = new LoadInst(Ty, AI, "", BB);
     return mapValue(BV, LI);
