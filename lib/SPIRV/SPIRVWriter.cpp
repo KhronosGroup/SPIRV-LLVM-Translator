@@ -958,6 +958,71 @@ LLVMToSPIRVBase::getSPIRVFunctionType(SPIRVType *RT,
   return It->second;
 }
 
+static bool hasAlignmentParamDecoration(const Function *F, unsigned ArgNo) {
+  const MDNode *MD = F->getMetadata(SPIRV_MD_PARAMETER_DECORATIONS);
+  if (!MD || ArgNo >= MD->getNumOperands())
+    return false;
+  const auto *ArgMD = dyn_cast<MDNode>(MD->getOperand(ArgNo));
+  if (!ArgMD)
+    return false;
+  return any_of(ArgMD->operands(), [](const MDOperand &Op) {
+    const auto *DecoMD = dyn_cast<MDNode>(Op);
+    if (!DecoMD || DecoMD->getNumOperands() == 0)
+      return false;
+    const auto *Kind = mdconst::dyn_extract<ConstantInt>(DecoMD->getOperand(0));
+    return Kind && Kind->getZExtValue() == DecorationAlignment;
+  });
+}
+
+static bool hasAccessBelowAlignment(const Argument *Arg, Align PointeeAlign) {
+  SmallVector<const Value *, 8> Worklist{Arg};
+  SmallPtrSet<const Value *, 8> Visited{Arg};
+  while (!Worklist.empty()) {
+    const Value *V = Worklist.pop_back_val();
+    for (const Use &U : V->uses()) {
+      const User *Usr = U.getUser();
+      unsigned OpNo = U.getOperandNo();
+      std::optional<Align> AccessAlign;
+      if (const auto *LI = dyn_cast<LoadInst>(Usr))
+        AccessAlign = LI->getAlign();
+      else if (const auto *SI = dyn_cast<StoreInst>(Usr)) {
+        if (OpNo == StoreInst::getPointerOperandIndex())
+          AccessAlign = SI->getAlign();
+      } else if (const auto *RMW = dyn_cast<AtomicRMWInst>(Usr)) {
+        if (OpNo == AtomicRMWInst::getPointerOperandIndex())
+          AccessAlign = RMW->getAlign();
+      } else if (const auto *MI = dyn_cast<MemIntrinsic>(Usr)) {
+        if (OpNo == 0)
+          AccessAlign = MI->getDestAlign().valueOrOne();
+        else if (const auto *MTI = dyn_cast<MemTransferInst>(MI);
+                 MTI && OpNo == 1)
+          AccessAlign = MTI->getSourceAlign().valueOrOne();
+      } else if (isa<GetElementPtrInst, AddrSpaceCastInst, BitCastInst, PHINode,
+                     SelectInst>(Usr)) {
+        if (Visited.insert(Usr).second)
+          Worklist.push_back(Usr);
+        continue;
+      } else if (const auto *CB = dyn_cast<CallBase>(Usr)) {
+        const Function *Callee = CB->getCalledFunction();
+        if (!Callee || Callee->isDeclaration() || !CB->isArgOperand(&U) ||
+            OpNo >= Callee->arg_size())
+          continue;
+        // Accesses in the callee are relative to an argument that is already
+        // known to be aligned.
+        Align ArgAlign = std::max(CB->getParamAlign(OpNo).valueOrOne(),
+                                  Callee->getParamAlign(OpNo).valueOrOne());
+        if (ArgAlign < PointeeAlign &&
+            Visited.insert(Callee->getArg(OpNo)).second)
+          Worklist.push_back(Callee->getArg(OpNo));
+        continue;
+      }
+      if (AccessAlign && *AccessAlign < PointeeAlign)
+        return true;
+    }
+  }
+  return false;
+}
+
 SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
   if (auto *BF = getTranslatedValue(F))
     return static_cast<SPIRVFunction *>(BF);
@@ -1054,6 +1119,18 @@ SPIRVFunction *LLVMToSPIRVBase::transFunctionDecl(Function *F) {
                                      .valueOrOne()
                                      .value();
       BA->setAlignment(AlignmentBytes);
+    } else if (!I->hasByValAttr() && BA->getType()->isTypePointer() &&
+               !hasAlignmentParamDecoration(F, ArgNo)) {
+      // A pointer parameter is assumed to be aligned to its pointee type,
+      // which is inferred from uses and may be wider than the accesses.
+      auto *PtrTy =
+          dyn_cast<TypedPointerType>(Scavenger->getScavengedType(&*I));
+      Type *PointeeTy = PtrTy ? PtrTy->getElementType() : nullptr;
+      if (PointeeTy && PointeeTy->isSized()) {
+        Align PointeeAlign = F->getDataLayout().getABITypeAlign(PointeeTy);
+        if (PointeeAlign > 1 && hasAccessBelowAlignment(&*I, PointeeAlign))
+          BA->setAlignment(1);
+      }
     }
     if (BM->isAllowedToUseVersion(VersionNumber::SPIRV_1_1) &&
         Attrs.hasParamAttr(ArgNo, Attribute::Dereferenceable))
