@@ -4062,7 +4062,7 @@ _SPIRV_OP(GroupLogicalXor, true, 6, false, 1)
 class SPIRVMaskedGatherScatterINTELInstBase : public SPIRVInstTemplateBase {
 protected:
   SPIRVCapVec getRequiredCapability() const override {
-    return getVec(internal::CapabilityMaskedGatherScatterINTEL);
+    return getVec(CapabilityMaskedGatherScatterINTEL);
   }
   std::optional<ExtensionID> getRequiredExtension() const override {
     return ExtensionID::SPV_INTEL_masked_gather_scatter;
@@ -4201,7 +4201,7 @@ class SPIRVMaskedScatterINTELInst
 
 #define _SPIRV_OP(x, ...)                                                      \
   typedef SPIRVInstTemplate<SPIRVMaskedGatherScatterINTELInstBase,             \
-                            internal::Op##x##INTEL, __VA_ARGS__>               \
+                            Op##x##INTEL, __VA_ARGS__>                         \
       SPIRV##x##INTEL;
 _SPIRV_OP(MaskedGather, true, 7)
 _SPIRV_OP(MaskedScatter, false, 5)
@@ -4410,7 +4410,7 @@ _SPIRV_OP(TaskSequenceCreate, true, 8, false, 1, 2, 3, 4)
 template <Op OC> class SPIRVBindlessImagesInstBase : public SPIRVUnaryInst<OC> {
 protected:
   SPIRVCapVec getRequiredCapability() const override {
-    return getVec(internal::CapabilityBindlessImagesINTEL);
+    return getVec(CapabilityBindlessImagesINTEL);
   }
 
   std::optional<ExtensionID> getRequiredExtension() const override {
@@ -4454,18 +4454,16 @@ protected:
 
     SPIRVType *ResTy = this->getType();
     SPVErrLog.checkError(
-        (ResTy->isTypeImage() && OC == internal::OpConvertHandleToImageINTEL) ||
-            (ResTy->isTypeSampler() &&
-             OC == internal::OpConvertHandleToSamplerINTEL) ||
+        (ResTy->isTypeImage() && OC == OpConvertHandleToImageINTEL) ||
+            (ResTy->isTypeSampler() && OC == OpConvertHandleToSamplerINTEL) ||
             (ResTy->isTypeSampledImage() &&
-             OC == internal::OpConvertHandleToSampledImageINTEL),
+             OC == OpConvertHandleToSampledImageINTEL),
         SPIRVEC_InvalidInstruction,
         InstName + "\nIncorrect return type of the instruction must be "
                    "image/sampler\n");
   }
 };
-#define _SPIRV_OP(x)                                                           \
-  typedef SPIRVBindlessImagesInstBase<internal::Op##x> SPIRV##x;
+#define _SPIRV_OP(x) typedef SPIRVBindlessImagesInstBase<Op##x> SPIRV##x;
 _SPIRV_OP(ConvertHandleToImageINTEL)
 _SPIRV_OP(ConvertHandleToSamplerINTEL)
 _SPIRV_OP(ConvertHandleToSampledImageINTEL)
