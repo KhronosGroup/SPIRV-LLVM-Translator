@@ -10,6 +10,8 @@ target triple = "spir64-unknown-unknown"
 
 %duplicate = type { [2 x ptr addrspace(4)] }
 
+@zero = addrspace(1) global [2 x ptr addrspace(4)] zeroinitializer
+
 ; Function Attrs: mustprogress norecurse nounwind
 define spir_kernel void @foo() {
 entry:

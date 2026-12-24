@@ -45,6 +45,9 @@ target triple = "spir-unknown-unknown"
 ; CHECK-SPIRV: Variable [[#ARRAY3PTRTY]] [[#VARF:]] 5
 ; CHECK-SPIRV: SpecConstantOp [[#PTRTY]] [[#SPECCONST:]] 4424 [[#ARRAY3TY]] [[#VARF]] [[#CONST0_I64]] [[#CONST1_I64]] [[#CONST2_I64]] [[#CONST3_I64]]
 ; CHECK-SPIRV: UntypedVariableKHR [[#PTRTY]] [[#VARG:]] 5 [[#PTRTY]] [[#SPECCONST]]
+; CHECK-SPIRV: Variable [[#]] [[#VARH:]] 5
+; CHECK-SPIRV: SpecConstantOp [[#PTRTY]] [[#VARHPTR:]] 4424 [[#]] [[#VARH]]
+; CHECK-SPIRV: UntypedVariableKHR [[#PTRTY]] [[#]] 5 [[#PTRTY]] [[#VARHPTR]]
 
 ; CHECK-LLVM: @a = addrspace(1) global i16 0
 ; CHECK-LLVM: @b = external addrspace(1) global i32
@@ -53,6 +56,8 @@ target triple = "spir-unknown-unknown"
 ; CHECK-LLVM: @e = addrspace(1) global [2 x ptr addrspace(1)] [ptr addrspace(1) @a, ptr addrspace(1) @b]
 ; CHECK-LLVM: @f = addrspace(1) global [2 x [3 x [4 x i32]]]
 ; CHECK-LLVM: @g = addrspace(1) global ptr addrspace(1) getelementptr inbounds (i8, ptr addrspace(1) @f, i32 92)
+; CHECK-LLVM: @j = addrspace(1) global [2 x ptr addrspace(1)] [ptr addrspace(1) @h, ptr addrspace(1) @i]
+; CHECK-LLVM: @k = addrspace(1) global ptr addrspace(1) @h
 
 @a = addrspace(1) global i16 0
 @b = external addrspace(1) global i32
@@ -61,6 +66,10 @@ target triple = "spir-unknown-unknown"
 @e = addrspace(1) global [2 x ptr addrspace(1)] [ptr addrspace(1) @a, ptr addrspace(1) @b]
 @f = addrspace(1) global [2 x [3 x [4 x i32]]] [[3 x [4 x i32]] [[4 x i32] [i32 1, i32 2, i32 3, i32 4], [4 x i32] [i32 1, i32 2, i32 3, i32 4], [4 x i32] [i32 1, i32 2, i32 3, i32 4]], [3 x [4 x i32]] [[4 x i32] [i32 1, i32 2, i32 3, i32 4], [4 x i32] [i32 1, i32 2, i32 3, i32 4], [4 x i32] [i32 1, i32 2, i32 3, i32 4]]]
 @g = addrspace(1) global ptr addrspace(1) getelementptr inbounds ([2 x [3 x [4 x i32]]], ptr addrspace(1) @f, i64 0, i64 1, i64 2, i64 3)
+@h = addrspace(1) global [2 x i8] c"h\00"
+@i = addrspace(1) global [2 x i8] c"i\00"
+@j = addrspace(1) global [2 x ptr addrspace(1)] [ptr addrspace(1) @h, ptr addrspace(1) @i]
+@k = addrspace(1) global ptr addrspace(1) @h
 
 ; Function Attrs: nounwind
 define spir_func void @foo() {
