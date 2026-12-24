@@ -10,7 +10,8 @@
 ; RUN: %if spirv-backend %{ llvm-dis %t.llc.rev.bc -o %t.llc.rev.ll %}
 ; RUN: %if spirv-backend %{ FileCheck %s --check-prefix=CHECK-LLVM < %t.llc.rev.ll %}
 
-; CHECK-LLVM: extractelement <2 x float> %vec, i32 %index
+; TODO: also verify preceding min() call once llvm-spirv emits that.
+; CHECK-LLVM: extractelement <2 x float> %vec, i32 %{{.*}}
 
 ; CHECK-SPIRV: 3 Name [[vec:[0-9]+]] "vec"
 ; CHECK-SPIRV: 4 Name [[index:[0-9]+]] "index"
