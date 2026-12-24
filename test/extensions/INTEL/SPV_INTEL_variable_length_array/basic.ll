@@ -4,6 +4,12 @@
 ; RUN: llvm-spirv -r %t.spv -o %t.rev.bc
 ; RUN: llvm-dis %t.rev.bc -o - | FileCheck %s --check-prefix=CHECK-LLVM
 
+; RUN: llvm-spirv %t.bc -o %t.untyped.spv --spirv-ext=+SPV_INTEL_variable_length_array,+SPV_KHR_untyped_pointers
+; RUN: spirv-val %t.untyped.spv
+; RUN: llvm-spirv %t.untyped.spv -to-text -o - | FileCheck %s --check-prefix=CHECK-SPIRV-UNTYPED
+; RUN: llvm-spirv -r %t.untyped.spv -o %t.untyped.rev.bc
+; RUN: llvm-dis %t.untyped.rev.bc -o - | FileCheck %s --check-prefix=CHECK-LLVM
+
 ; The IR was generated for the following C code:
 ; int foo(long a, long b) {
 ;     int qqq[42];
@@ -38,6 +44,25 @@
 
 ; CHECK-SPIRV-NOT: Name [[#]] "llvm.stacksave."
 ; CHECK-SPIRV-NOT: Name [[#]] "llvm.stackrestore."
+
+; CHECK-SPIRV-UNTYPED-DAG: Capability UntypedPointersKHR
+; CHECK-SPIRV-UNTYPED-DAG: Capability VariableLengthArrayINTEL
+; CHECK-SPIRV-UNTYPED-DAG: Capability UntypedVariableLengthArrayINTEL
+; CHECK-SPIRV-UNTYPED-DAG: Extension "SPV_INTEL_variable_length_array"
+; CHECK-SPIRV-UNTYPED-DAG: Extension "SPV_KHR_untyped_pointers"
+
+; CHECK-SPIRV-UNTYPED-DAG: TypeInt [[#Int:]] 32 0
+; CHECK-SPIRV-UNTYPED-DAG: TypeUntypedPointerKHR [[#Ptr:]] 7
+
+; CHECK-SPIRV-UNTYPED: FunctionParameter [[#]] [[#A:]]
+
+; CHECK-SPIRV-UNTYPED: SaveMemoryINTEL [[#Ptr]] [[#SavedMem:]]
+; CHECK-SPIRV-UNTYPED: UntypedVariableLengthArrayINTEL [[#Ptr]] [[#]] [[#Int]] [[#A]]
+; CHECK-SPIRV-UNTYPED: RestoreMemoryINTEL [[#SavedMem]]
+
+; CHECK-SPIRV-UNTYPED: SaveMemoryINTEL [[#Ptr]] [[#SavedMem:]]
+; CHECK-SPIRV-UNTYPED: UntypedVariableLengthArrayINTEL [[#Ptr]] [[#]] [[#Int]] [[#A]]
+; CHECK-SPIRV-UNTYPED: RestoreMemoryINTEL [[#SavedMem]]
 
 target datalayout = "e-p:32:32-i64:64-v16:16-v24:32-v32:32-v48:64-v96:128-v192:256-v256:256-v512:512-v1024:1024"
 target triple = "spir"

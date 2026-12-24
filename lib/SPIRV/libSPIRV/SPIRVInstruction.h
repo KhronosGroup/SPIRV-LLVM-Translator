@@ -3784,6 +3784,8 @@ SPIRVInstruction *createInstFromSpecConstantOp(SPIRVSpecConstantOp *C);
 class SPIRVVariableLengthArrayINTELInstBase : public SPIRVInstTemplateBase {
 protected:
   SPIRVCapVec getRequiredCapability() const override {
+    if (OpCode == OpUntypedVariableLengthArrayINTEL)
+      return getVec(CapabilityUntypedVariableLengthArrayINTEL);
     return getVec(CapabilityVariableLengthArrayINTEL);
   }
   std::optional<ExtensionID> getRequiredExtension() const override {
@@ -3795,6 +3797,7 @@ protected:
                             Op##x##INTEL, __VA_ARGS__>                         \
       SPIRV##x##INTEL;
 _SPIRV_OP(VariableLengthArray, true, 4)
+_SPIRV_OP(UntypedVariableLengthArray, true, 5)
 _SPIRV_OP(SaveMemory, true, 3)
 _SPIRV_OP(RestoreMemory, false, 2)
 #undef _SPIRV_OP
