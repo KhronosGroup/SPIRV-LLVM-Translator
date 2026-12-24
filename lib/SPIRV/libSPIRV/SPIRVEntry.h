@@ -951,7 +951,7 @@ public:
       return ExtensionID::SPV_EXT_bfloat16_arithmetic;
     case CapabilityRoundedDivideSqrtINTEL:
       return ExtensionID::SPV_INTEL_rounded_divide_sqrt;
-    case internal::CapabilityDeviceBarrierINTEL:
+    case CapabilityDeviceBarrierINTEL:
       return ExtensionID::SPV_INTEL_device_barrier;
     case CapabilityLongVectorEXT:
       return ExtensionID::SPV_EXT_long_vector;
