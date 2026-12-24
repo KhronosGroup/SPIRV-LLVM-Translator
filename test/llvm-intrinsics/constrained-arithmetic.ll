@@ -13,6 +13,7 @@
 ; CHECK-EXT: Capability RoundedDivideSqrtINTEL
 ; CHECK-EXT: Extension "SPV_INTEL_rounded_divide_sqrt"
 
+; CHECK: Name [[in:[0-9]+]] "in"
 ; CHECK: Name [[ad:[0-9]+]] "add"
 ; CHECK: Name [[di:[0-9]+]] "div"
 ; CHECK: Name [[su:[0-9]+]] "sub"
@@ -30,7 +31,8 @@
 ; CHECK: FMul
 ; CHECK: FAdd
 ; CHECK: ExtInst {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} fma
-; CHECK: FRem
+; CHECK: FRem {{[0-9]+}} [[re:[0-9]+]]
+; CHECK: ExtInst {{[0-9]+}} {{[0-9]+}} {{[0-9]+}} ldexp [[re]] [[in]]
 
 target datalayout = "e-i64:64-v16:16-v24:32-v32:32-v48:64-v96:128-v192:256-v256:256-v512:512-v1024:1024-n8:16:32:64"
 target triple = "spir64-unknown-linux"
@@ -46,6 +48,7 @@ entry:
   %0 = tail call float @llvm.experimental.constrained.fmuladd.f32(float %mul, float %mul, float %mul, metadata !"round.tonearestaway", metadata !"fpexcept.strict") #2
   %1 = tail call float @llvm.experimental.constrained.fma.f32(float %0, float %0, float %0, metadata !"round.dynamic", metadata !"fpexcept.strict") #2
   %2 = tail call float @llvm.experimental.constrained.frem.f32(float %1, float %1, metadata !"round.dynamic", metadata !"fpexcept.strict") #2
+  %3 = tail call float @llvm.experimental.constrained.ldexp.f32.i32(float %2, i32 %in, metadata !"round.upward", metadata !"fpexcept.strict") #2
   ret void
 }
 
@@ -69,6 +72,9 @@ declare float @llvm.experimental.constrained.fma.f32(float, float, float, metada
 
 ; Function Attrs: inaccessiblememonly nounwind willreturn
 declare float @llvm.experimental.constrained.frem.f32(float, float, metadata, metadata) #1
+
+; Function Attrs: inaccessiblememonly nounwind willreturn
+declare float @llvm.experimental.constrained.ldexp.f32.i32(float, i32, metadata, metadata) #1
 
 ; Function Attrs: inaccessiblememonly nounwind willreturn
 declare float @llvm.experimental.constrained.sqrt.f32(float, metadata, metadata) #1
