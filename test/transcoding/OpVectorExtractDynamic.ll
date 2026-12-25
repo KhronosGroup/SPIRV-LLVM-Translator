@@ -8,9 +8,16 @@
 ; RUN: %if spirv-backend %{ llc -O0 -mtriple=spirv64-unknown-unknown -filetype=obj %s -o %t.llc.spv %}
 ; RUN: %if spirv-backend %{ llvm-spirv -r %t.llc.spv -o %t.llc.rev.bc %}
 ; RUN: %if spirv-backend %{ llvm-dis %t.llc.rev.bc -o %t.llc.rev.ll %}
-; RUN: %if spirv-backend %{ FileCheck %s --check-prefix=CHECK-LLVM < %t.llc.rev.ll %}
+; RUN: %if spirv-backend %{ FileCheck %s --check-prefix=CHECK-LLVM-BE < %t.llc.rev.ll %}
 
 ; CHECK-LLVM: extractelement <2 x float> %vec, i32 %index
+
+; The SPIR-V backend clamps the index to the last valid component before
+; OpVectorExtractDynamic (via OpenCL.std u_min). The translator reverses
+; u_min to an OpenCL builtin call, so the round-tripped IR differs from
+; the translator-only path above.
+; CHECK-LLVM-BE: call spir_func i32 @_Z3minjj(i32 %index, i32 1)
+; CHECK-LLVM-BE: extractelement <2 x float> %vec, i32
 
 ; CHECK-SPIRV: 3 Name [[vec:[0-9]+]] "vec"
 ; CHECK-SPIRV: 4 Name [[index:[0-9]+]] "index"
