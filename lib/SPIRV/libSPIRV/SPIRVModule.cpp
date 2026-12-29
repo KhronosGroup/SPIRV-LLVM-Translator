@@ -659,6 +659,8 @@ private:
       PointerTypeMap;
   SmallDenseMap<std::pair<SPIRVType *, SPIRVWord>, SPIRVTypeVector *, 4>
       VectorTypeMap;
+  SmallDenseMap<std::pair<SPIRVType *, SPIRVValue *>, SPIRVTypeArray *, 4>
+      ArrayTypeMap;
   std::map<std::pair<SPIRVType *, std::vector<SPIRVValue *>>,
            SPIRVTypeCooperativeMatrixKHR *>
       CooperativeMatrixKHRTypeMap;
@@ -1119,7 +1121,13 @@ SPIRVTypeVoid *SPIRVModuleImpl::addVoidType() {
 
 SPIRVTypeArray *SPIRVModuleImpl::addArrayType(SPIRVType *ElementType,
                                               SPIRVValue *Length) {
-  return addType(new SPIRVTypeArray(this, getId(), ElementType, Length));
+  auto Desc = std::make_pair(ElementType, Length);
+  auto Loc = ArrayTypeMap.find(Desc);
+  if (Loc != ArrayTypeMap.end())
+    return Loc->second;
+  auto *Ty = new SPIRVTypeArray(this, getId(), ElementType, Length);
+  ArrayTypeMap[Desc] = Ty;
+  return addType(Ty);
 }
 
 SPIRVTypeBool *SPIRVModuleImpl::addBoolType() {

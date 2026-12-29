@@ -2238,6 +2238,39 @@ LLVMToSPIRVBase::transValueWithoutDecoration(Value *V, SPIRVBasicBlock *BB,
       transAuxDataInst(BV, V);
       return mapValue(V, BV);
     }
+    SPIRVStorageClassKind StorageClass;
+    auto AddressSpace = static_cast<SPIRAddressSpace>(GV->getAddressSpace());
+    bool IsVectorCompute =
+        BM->isAllowedToUseExtension(ExtensionID::SPV_INTEL_vector_compute) &&
+        GV->hasAttribute(kVCMetadata::VCGlobalVariable);
+    if (IsVectorCompute)
+      StorageClass =
+          VectorComputeUtil::getVCGlobalVarStorageClass(AddressSpace);
+    else {
+      // Lower global_device and global_host address spaces that were added in
+      // SYCL as part of SYCL_INTEL_usm_address_spaces extension to just global
+      // address space if device doesn't support SPV_INTEL_usm_storage_classes
+      // extension
+      if ((AddressSpace == SPIRAS_GlobalDevice ||
+           AddressSpace == SPIRAS_GlobalHost) &&
+          !BM->isAllowedToUseExtension(
+              ExtensionID::SPV_INTEL_usm_storage_classes))
+        AddressSpace = SPIRAS_Global;
+      StorageClass = SPIRSPIRVAddrSpaceMap::map(AddressSpace);
+      if (StorageClass == StorageClassFunction) {
+        std::stringstream SS;
+        SS << "Global variable cannot have Function storage class. "
+           << "Consider setting a proper address space.\n "
+           << "Original LLVM value:\n"
+           << toString(GV);
+        getErrorLog().checkError(false, SPIRVEC_InvalidInstruction, SS.str());
+      }
+    }
+
+    SPIRVType *TranslatedTy = transType(Ty);
+    SPIRVType *DataTy = TranslatedTy->isTypeUntypedPointerKHR()
+                            ? transType(GV->getValueType())
+                            : nullptr;
     if (isa_and_nonnull<ConstantExpr>(Init)) {
       BVarInit = transValue(Init, nullptr);
     } else if (isa_and_nonnull<UndefValue>(Init) &&
@@ -2284,50 +2317,13 @@ LLVMToSPIRVBase::transValueWithoutDecoration(Value *V, SPIRVBasicBlock *BB,
           }
         }
       }
-      if (BM->isAllowedToUseExtension(ExtensionID::SPV_KHR_untyped_pointers)) {
-        BVarInit = transConstantUse(Init, transType(Init->getType()));
-      } else {
-        SPIRVType *TransTy = transType(Ty);
-        BVarInit = transConstantUse(Init, TransTy->getPointerElementType());
-      }
+      BVarInit = transConstantUse(
+          Init, DataTy ? DataTy : TranslatedTy->getPointerElementType());
     }
 
-    SPIRVStorageClassKind StorageClass;
-    auto AddressSpace = static_cast<SPIRAddressSpace>(GV->getAddressSpace());
-    bool IsVectorCompute =
-        BM->isAllowedToUseExtension(ExtensionID::SPV_INTEL_vector_compute) &&
-        GV->hasAttribute(kVCMetadata::VCGlobalVariable);
-    if (IsVectorCompute)
-      StorageClass =
-          VectorComputeUtil::getVCGlobalVarStorageClass(AddressSpace);
-    else {
-      // Lower global_device and global_host address spaces that were added in
-      // SYCL as part of SYCL_INTEL_usm_address_spaces extension to just global
-      // address space if device doesn't support SPV_INTEL_usm_storage_classes
-      // extension
-      if ((AddressSpace == SPIRAS_GlobalDevice ||
-           AddressSpace == SPIRAS_GlobalHost) &&
-          !BM->isAllowedToUseExtension(
-              ExtensionID::SPV_INTEL_usm_storage_classes))
-        AddressSpace = SPIRAS_Global;
-      StorageClass = SPIRSPIRVAddrSpaceMap::map(AddressSpace);
-      if (StorageClass == StorageClassFunction) {
-        std::stringstream SS;
-        SS << "Global variable cannot have Function storage class. "
-           << "Consider setting a proper address space.\n "
-           << "Original LLVM value:\n"
-           << toString(GV);
-        getErrorLog().checkError(false, SPIRVEC_InvalidInstruction, SS.str());
-      }
-    }
-
-    SPIRVType *TranslatedTy = transType(Ty);
     auto *BVar = static_cast<SPIRVVariableBase *>(BM->addVariable(
-        TranslatedTy,
-        TranslatedTy->isTypeUntypedPointerKHR() ? transType(GV->getValueType())
-                                                : nullptr,
-        GV->isConstant(), transLinkageType(GV), BVarInit, GV->getName().str(),
-        StorageClass, nullptr));
+        TranslatedTy, DataTy, GV->isConstant(), transLinkageType(GV), BVarInit,
+        GV->getName().str(), StorageClass, nullptr));
 
     if (IsVectorCompute) {
       BVar->addDecorate(DecorationVectorComputeVariableINTEL);
