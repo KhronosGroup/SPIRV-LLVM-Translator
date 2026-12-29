@@ -16,8 +16,6 @@ target triple = "spir-unknown-unknown"
 ; Function Attrs: nounwind
 define spir_kernel void @foo() {
 ; CHECK: 4 Variable [[INTPTR]] [[IPTR:[0-9]+]] 7
-; CHECK: 4 Bitcast [[INTPTR]] [[UPTR:[0-9]+]] [[IPTR]]
-; CHECK: 4 Bitcast [[INTPTR]] [[UPTR2:[0-9]+]] [[IPTR]]
 entry:
   %iptr = alloca i32, align 4
   %uptr = bitcast ptr %iptr to ptr
@@ -41,7 +39,7 @@ d:
   br label %block
 
 block:
-; CHECK: 9 Phi [[INTPTR]] {{[0-9]+}} [[UPTR]] [[B]] [[IPTR]] [[C]] [[UPTR2]] [[D]]
+; CHECK: 9 Phi [[INTPTR]] {{[0-9]+}} [[IPTR]] [[B]] [[IPTR]] [[C]] [[IPTR]] [[D]]
   %val = phi ptr [ %uptr, %b ], [ %iptr, %c ], [ %uptr2, %d ]
   ret void
 }

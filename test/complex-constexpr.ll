@@ -16,12 +16,10 @@ define linkonce_odr hidden spir_func void @foo() {
 entry:
 ; CHECK-SPIRV: Constant [[#]] [[#MinusOne:]] 4294967295 4294967295
 ; CHECK-SPIRV: ConvertUToPtr [[#]] [[#Ptr:]] [[#MinusOne:]]
-; CHECK-SPIRV: Bitcast [[#]] [[#BitCast:]] [[#Ptr]]
-; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#]] [[#]] [[#BitCast]]
+; CHECK-SPIRV: FunctionCall [[#]] [[#]] [[#]] [[#]] [[#Ptr]]
 
 ; CHECK-LLVM: %[[#Ptr:]] = inttoptr i64 -1 to ptr addrspace(4)
-; CHECK-LLVM: %[[#BitCast:]] = bitcast ptr addrspace(4) %[[#Ptr]] to ptr addrspace(4)
-; CHECK-LLVM: call spir_func void @bar({{.*}}, ptr addrspace(4) %[[#BitCast]]) #0
+; CHECK-LLVM: call spir_func void @bar({{.*}}, ptr addrspace(4) %[[#Ptr]]) #0
 
   %0 = bitcast ptr addrspace(4) inttoptr (i64 -1 to ptr addrspace(4)) to ptr addrspace(4)
   call spir_func void @bar(ptr addrspace(4) addrspacecast (ptr addrspace(1) @.str.1 to ptr addrspace(4)), ptr addrspace(4) %0)

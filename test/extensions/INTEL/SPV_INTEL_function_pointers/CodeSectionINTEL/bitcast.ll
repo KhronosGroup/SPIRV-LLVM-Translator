@@ -43,10 +43,10 @@
 ; CHECK-SPIRV-UNTYPED: ConstantFunctionPointerINTEL [[#PTR]] [[#FOO_PTR:]] [[#FOO:]]
 ; CHECK-SPIRV: Function [[#]] [[#FOO]] [[#]] [[#FOO_TY]]
 ; CHECK-SPIRV-TYPED: Bitcast [[#DEST_TY_PTR]] [[#]] [[#FOO_PTR]]
-; CHECK-SPIRV-UNTYPED: Bitcast [[#PTR]] [[#]] [[#FOO_PTR]]
+; CHECK-SPIRV-UNTYPED: FunctionPointerCallINTEL [[#]] [[#]] [[#FOO_PTR]]
 
 ; CHECK-LLVM: bitcast ptr addrspace(9) @foo to ptr addrspace(9)
-; CHECK-LLVM-UNTYPED: bitcast ptr addrspacecast (ptr addrspace(9) @foo to ptr) to ptr
+; CHECK-LLVM-UNTYPED: call spir_func i32 addrspacecast (ptr addrspace(9) @foo to ptr)(i32 0)
 
 ; ModuleID = './example.c'
 source_filename = "./example.c"

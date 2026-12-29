@@ -12,13 +12,13 @@
 ; RUN: FileCheck < %t.spt %s --check-prefixes=CHECK-SPIRV,CHECK-SPIRV-TYPED
 ; RUN: llvm-spirv -r %t.spv -o %t.r.bc
 ; RUN: llvm-dis %t.r.bc -o %t.r.ll
-; RUN: FileCheck < %t.r.ll %s --check-prefix=CHECK-LLVM
+; RUN: FileCheck < %t.r.ll %s --check-prefix=CHECK-LLVM-TYPED
 ; RUN: llvm-spirv %s -spirv-ext=+SPV_INTEL_function_pointers,+SPV_KHR_untyped_pointers -o %t.u.spv
 ; RUN: llvm-spirv %t.u.spv -to-text -o %t.u.spt
 ; RUN: FileCheck < %t.u.spt %s --check-prefixes=CHECK-SPIRV,CHECK-SPIRV-UNTYPED
 ; RUN: llvm-spirv -r %t.u.spv -o %t.ru.bc
 ; RUN: llvm-dis %t.ru.bc -o %t.ru.ll
-; RUN: FileCheck < %t.ru.ll %s --check-prefix=CHECK-LLVM
+; RUN: FileCheck < %t.ru.ll %s --check-prefix=CHECK-LLVM-UNTYPED
 
 ; TODO: reader currently crashes with output of llc for this test with function pointers (for both typed and untyped pointers)
 ; RUN: %if spirv-backend %{ llc -O0 -mtriple=spirv64-unknown-unknown --spirv-ext=+SPV_INTEL_function_pointers -filetype=obj %s -o %t.llc.spv %}
@@ -41,9 +41,10 @@
 ; CHECK-SPIRV: ConstantFunctionPointerINTEL [[#FOO_TY_PTR]] [[#FOO_PTR:]] [[#FOO:]]
 ; CHECK-SPIRV: Function [[#]] [[#FOO]] [[#]] [[#FOO_TY]]
 ; CHECK-SPIRV-TYPED: Bitcast [[#DEST_TY_PTR]] [[#]] [[#FOO_PTR]]
-; CHECK-SPIRV-UNTYPED: Bitcast [[#FOO_TY_PTR]] [[#]] [[#FOO_PTR]]
+; CHECK-SPIRV-UNTYPED: FunctionPointerCallINTEL [[#]] [[#]] [[#FOO_PTR]]
 
-; CHECK-LLVM: bitcast ptr @foo to ptr
+; CHECK-LLVM-TYPED: bitcast ptr @foo to ptr
+; CHECK-LLVM-UNTYPED: call spir_func i32 @foo(i32 0)
 
 ; ModuleID = './example.c'
 source_filename = "./example.c"
