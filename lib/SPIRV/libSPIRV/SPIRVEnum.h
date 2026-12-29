@@ -238,6 +238,9 @@ template <> inline void SPIRVMap<SPIRVCapabilityKind, SPIRVCapVec>::init() {
   ADD_VEC_INIT(CapabilityAtomicBFloat16AddINTEL, {CapabilityBFloat16TypeKHR});
   ADD_VEC_INIT(CapabilityAtomicBFloat16MinMaxINTEL,
                {CapabilityBFloat16TypeKHR});
+  ADD_VEC_INIT(
+      CapabilityUntypedVariableLengthArrayINTEL,
+      {CapabilityVariableLengthArrayINTEL, CapabilityUntypedPointersKHR});
 }
 
 template <> inline void SPIRVMap<SPIRVExecutionModelKind, SPIRVCapVec>::init() {

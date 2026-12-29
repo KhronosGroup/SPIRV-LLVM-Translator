@@ -2570,6 +2570,22 @@ LLVMToSPIRVBase::transValueWithoutDecoration(Value *V, SPIRVBasicBlock *BB,
                                   "SPV_INTEL_variable_length_array extension."))
         return nullptr;
 
+      if (TranslatedTy->isTypeUntypedPointerKHR()) {
+        bool IsGeneric =
+            V->getType()->getPointerAddressSpace() == SPIRAS_Generic;
+        SPIRVType *VLATy =
+            IsGeneric ? BM->addPointerType(StorageClassFunction, nullptr)
+                      : TranslatedTy;
+        SPIRVValue *VLA = BM->addInstTemplate(
+            OpUntypedVariableLengthArrayINTEL,
+            {transType(Alc->getAllocatedType())->getId(), Length->getId()}, BB,
+            VLATy);
+        if (IsGeneric)
+          return mapValue(
+              V, BM->addUnaryInst(OpPtrCastToGeneric, TranslatedTy, VLA, BB));
+        return mapValue(V, VLA);
+      }
+
       return mapValue(V,
                       BM->addInstTemplate(OpVariableLengthArrayINTEL,
                                           {Length->getId()}, BB, TranslatedTy));
