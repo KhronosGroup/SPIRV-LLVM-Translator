@@ -90,6 +90,8 @@ getVCGlobalVarAddressSpace(SPIRVStorageClassKind StorageClass) noexcept;
 std::string getVCBufferSurfaceName();
 std::string getVCBufferSurfaceName(SPIRVAccessQualifierKind Access);
 
+const static char VCHelperSuffix[] = ".vc";
+
 } // namespace VectorComputeUtil
 
 ///////////////////////////////////////////////////////////////////////////////

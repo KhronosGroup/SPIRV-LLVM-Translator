@@ -40,6 +40,7 @@
 #include "OCLUtil.h"
 #include "SPIRVInternal.h"
 #include "SPIRVMDWalker.h"
+#include "VectorComputeUtil.h"
 #include "libSPIRV/SPIRVDebug.h"
 
 #include "llvm/ADT/StringExtras.h" // llvm::isDigit
@@ -95,6 +96,13 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
   std::string FuncName = lowerLLVMIntrinsicName(Intrinsic);
   if (Intrinsic->isVolatile())
     FuncName += ".volatile";
+  // Only memset is suffixed: readers rebuild it from the function type.
+  // Other helpers (e.g. bswap) would read back as invalid intrinsic names.
+  bool IsVCMemset =
+      isa<MemSetInst>(Intrinsic) &&
+      Intrinsic->getFunction()->hasFnAttribute(kVCMetadata::VCFunction);
+  if (IsVCMemset)
+    FuncName += VectorComputeUtil::VCHelperSuffix;
   // Redirect @llvm.intrinsic.* call to @spirv.llvm_intrinsic_*
   Function *F = M->getFunction(FuncName);
   if (F) {
@@ -108,6 +116,8 @@ void SPIRVRegularizeLLVMBase::lowerIntrinsicToFunction(
   Intrinsic->setCalledFunction(FC);
   F = cast<Function>(FC.getCallee());
   F->setAttributes(Intrinsic->getAttributes());
+  if (IsVCMemset)
+    F->addFnAttr(kVCMetadata::VCFunction);
 
   switch (IntrinsicID) {
   case Intrinsic::memset: {
