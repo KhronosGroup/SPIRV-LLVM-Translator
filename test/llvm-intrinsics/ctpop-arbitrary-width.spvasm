@@ -1,0 +1,28 @@
+; REQUIRES: spirv-as
+; RUN: spirv-as --target-env spv1.4 %s -o %t.spv
+; RUN: llvm-spirv -r --spirv-target-env=SPV-IR %t.spv -o - | llvm-dis -o - | FileCheck %s
+
+; CHECK: [[COUNT:%.*]] = call i2 @llvm.ctpop.i2(i2 {{%.*}})
+; CHECK-NEXT: zext i2 [[COUNT]] to i32
+; CHECK: call <2 x i4> @llvm.ctpop.v2i4(<2 x i4> {{%.*}})
+
+OpCapability Addresses
+OpCapability Kernel
+OpCapability ArbitraryPrecisionIntegersINTEL
+OpExtension "SPV_INTEL_arbitrary_precision_integers"
+OpMemoryModel Physical64 OpenCL
+OpEntryPoint Kernel %main "test"
+%void = OpTypeVoid
+%i2 = OpTypeInt 2 0
+%i4 = OpTypeInt 4 0
+%i32 = OpTypeInt 32 0
+%v2i4 = OpTypeVector %i4 2
+%fn = OpTypeFunction %void %i2 %v2i4
+%main = OpFunction %void None %fn
+%x = OpFunctionParameter %i2
+%v = OpFunctionParameter %v2i4
+%entry = OpLabel
+%count = OpBitCount %i32 %x
+%counts = OpBitCount %v2i4 %v
+OpReturn
+OpFunctionEnd

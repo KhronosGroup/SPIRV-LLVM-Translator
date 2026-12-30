@@ -2,13 +2,15 @@
 ; RUN: llvm-spirv %t.bc -spirv-text -o - | FileCheck %s
 ; RUN: llvm-spirv %t.bc -o %t.spv
 ; RUN: spirv-val %t.spv
+; RUN: llvm-spirv -r --spirv-target-env=SPV-IR %t.spv -o - | llvm-dis -o - | FileCheck %s --check-prefix=SPV-IR
 
+; CHECK-COUNT-5: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
 
-; CHECK: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
-; CHECK: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
-; CHECK: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
-; CHECK: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
-; CHECK: BitCount {{[0-9]+}} {{[0-9]+}} {{[0-9]+}}
+; SPV-IR: call i8 @llvm.ctpop.i8(i8 %x8)
+; SPV-IR: call i16 @llvm.ctpop.i16(i16 %x16)
+; SPV-IR: call i32 @llvm.ctpop.i32(i32 %x32)
+; SPV-IR: call i64 @llvm.ctpop.i64(i64 %x64)
+; SPV-IR: call <2 x i32> @llvm.ctpop.v2i32(<2 x i32> %x2i32)
 
 target datalayout = "e-i64:64-v16:16-v24:32-v32:32-v48:64-v96:128-v192:256-v256:256-v512:512-v1024:1024-n8:16:32:64"
 target triple = "spir64-unknown-linux"
