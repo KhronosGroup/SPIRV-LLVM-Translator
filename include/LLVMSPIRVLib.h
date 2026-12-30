@@ -172,6 +172,9 @@ struct SpecConstInfoTy {
   uint32_t ID;
   uint32_t Size;
   std::string Type;
+  /// Default value of the constant as declared in the module: its bit pattern,
+  /// truncated to the width of the type and zero-extended to 64 bits.
+  uint64_t DefaultValue;
 };
 bool getSpecConstInfo(std::istream &IS,
                       std::vector<SpecConstInfoTy> &SpecConstInfo);
