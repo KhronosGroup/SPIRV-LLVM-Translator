@@ -481,7 +481,7 @@ SPIRVType *LLVMToSPIRVBase::transType(Type *T) {
         return nullptr;
       }
       BM->addExtension(ExtensionID::SPV_INTEL_masked_gather_scatter);
-      BM->addCapability(internal::CapabilityMaskedGatherScatterINTEL);
+      BM->addCapability(CapabilityMaskedGatherScatterINTEL);
     }
     return mapType(T, BM->addVectorType(transType(VecTy->getElementType()),
                                         VecTy->getNumElements()));
@@ -5724,7 +5724,7 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
     auto *FillEmpty = transValue(II->getArgOperand(2), BB);
     std::vector<SPIRVWord> Ops = {PtrVector->getId(), Alignment, Mask->getId(),
                                   FillEmpty->getId()};
-    return BM->addInstTemplate(internal::OpMaskedGatherINTEL, Ops, BB, Ty);
+    return BM->addInstTemplate(OpMaskedGatherINTEL, Ops, BB, Ty);
   }
   case Intrinsic::masked_scatter: {
     if (!BM->isAllowedToUseExtension(
@@ -5742,8 +5742,7 @@ SPIRVValue *LLVMToSPIRVBase::transIntrinsicInst(IntrinsicInst *II,
     auto *Mask = transValue(II->getArgOperand(2), BB);
     std::vector<SPIRVWord> Ops = {InputVector->getId(), PtrVector->getId(),
                                   Alignment, Mask->getId()};
-    return BM->addInstTemplate(internal::OpMaskedScatterINTEL, Ops, BB,
-                               nullptr);
+    return BM->addInstTemplate(OpMaskedScatterINTEL, Ops, BB, nullptr);
   }
   case Intrinsic::is_fpclass: {
     // There is no direct counterpart for the intrinsic in SPIR-V, hence

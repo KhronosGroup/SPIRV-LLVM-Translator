@@ -3289,7 +3289,7 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
                                      transValue(BC->getOperand(1), F, BB),
                                      transValue(BC->getOperand(2), F, BB)}));
   }
-  case internal::OpMaskedGatherINTEL: {
+  case OpMaskedGatherINTEL: {
     IRBuilder<> Builder(BB);
     auto *Inst = static_cast<SPIRVMaskedGatherINTELInst *>(BV);
     Type *RetTy = transType(Inst->getType());
@@ -3302,7 +3302,7 @@ Value *SPIRVToLLVM::transValueWithoutDecoration(SPIRVValue *BV, Function *F,
                                                    FillEmpty));
   }
 
-  case internal::OpMaskedScatterINTEL: {
+  case OpMaskedScatterINTEL: {
     IRBuilder<> Builder(BB);
     auto *Inst = static_cast<SPIRVMaskedScatterINTELInst *>(BV);
     Value *InputVector = transValue(Inst->getOperand(0), F, BB);
@@ -4299,8 +4299,8 @@ Instruction *SPIRVToLLVM::transSPIRVBuiltinFromInst(SPIRVInstruction *BI,
   case internal::OpCooperativeMatrixLoadCheckedINTEL:
   case internal::OpCooperativeMatrixLoadOffsetINTEL:
   case internal::OpTaskSequenceCreateINTEL:
-  case internal::OpConvertHandleToImageINTEL:
-  case internal::OpConvertHandleToSampledImageINTEL:
+  case OpConvertHandleToImageINTEL:
+  case OpConvertHandleToSampledImageINTEL:
   case OpClampConvertFToSINTEL:
   case OpStochasticRoundFToFINTEL:
   case OpClampStochasticRoundFToSINTEL:

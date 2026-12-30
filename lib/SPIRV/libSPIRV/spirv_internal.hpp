@@ -73,14 +73,9 @@ enum InternalOp {
   IOpCooperativeMatrixLoadOffsetINTEL = 6239,
   IOpCooperativeMatrixStoreOffsetINTEL = 6240,
   IOpSubgroupScaledMatrixMultiplyAccumulateINTEL = 6264,
-  IOpMaskedGatherINTEL = 6428,
-  IOpMaskedScatterINTEL = 6429,
   IOpJointMatrixGetElementCoordINTEL = 6440,
   IOpCooperativeMatrixApplyFunctionINTEL = 6448,
   IOpCooperativeMatrixPrefetchINTEL = 6449,
-  IOpConvertHandleToImageINTEL = 6529,
-  IOpConvertHandleToSamplerINTEL = 6530,
-  IOpConvertHandleToSampledImageINTEL = 6531,
   IOpPrev = OpMax - 2,
   IOpForward
 };
@@ -105,13 +100,11 @@ enum InternalCapability {
   ICapabilityCooperativeMatrixOffsetInstructionsINTEL = 6238,
   ICapabilitySubgroupScaledMatrixMultiplyAccumulateINTEL = 6263,
   ICapabilityCooperativeMatrixPrefetchINTEL = 6411,
-  ICapabilityMaskedGatherScatterINTEL = 6427,
   ICapabilityJointMatrixWIInstructionsINTEL = 6435,
   ICapabilityCooperativeMatrixInvocationInstructionsINTEL = 6435,
   ICapabilityCooperativeMatrixTF32ComponentTypeINTEL = 6436,
   ICapabilityCooperativeMatrixBFloat16ComponentTypeINTEL = 6437,
-  ICapabilitySubgroupRequirementsINTEL = 6445,
-  ICapabilityBindlessImagesINTEL = 6528
+  ICapabilitySubgroupRequirementsINTEL = 6445
 };
 
 enum InternalExecutionMode {
@@ -169,10 +162,6 @@ _SPIRV_OP(Capability, HWThreadQueryINTEL)
 _SPIRV_OP(BuiltIn, SubDeviceIDINTEL)
 _SPIRV_OP(BuiltIn, GlobalHWThreadIDINTEL)
 
-_SPIRV_OP(Capability, MaskedGatherScatterINTEL)
-_SPIRV_OP(Op, MaskedGatherINTEL)
-_SPIRV_OP(Op, MaskedScatterINTEL)
-
 _SPIRV_OP(Capability, SubgroupRequirementsINTEL)
 
 _SPIRV_OP(Capability, TaskSequenceINTEL)
@@ -181,11 +170,6 @@ _SPIRV_OP(Op, TaskSequenceAsyncINTEL)
 _SPIRV_OP(Op, TaskSequenceGetINTEL)
 _SPIRV_OP(Op, TaskSequenceReleaseINTEL)
 _SPIRV_OP(Op, TypeTaskSequenceINTEL)
-
-_SPIRV_OP(Capability, BindlessImagesINTEL)
-_SPIRV_OP(Op, ConvertHandleToImageINTEL)
-_SPIRV_OP(Op, ConvertHandleToSamplerINTEL)
-_SPIRV_OP(Op, ConvertHandleToSampledImageINTEL)
 
 _SPIRV_OP(Capability, SigmoidINTEL)
 _SPIRV_OP(Op, FSigmoidINTEL)

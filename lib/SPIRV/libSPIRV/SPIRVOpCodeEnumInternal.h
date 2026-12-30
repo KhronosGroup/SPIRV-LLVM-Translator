@@ -18,20 +18,12 @@ _SPIRV_OP_INTERNAL(CooperativeMatrixStoreOffsetINTEL,
                    internal::OpCooperativeMatrixStoreOffsetINTEL)
 _SPIRV_OP_INTERNAL(CooperativeMatrixApplyFunctionINTEL,
                    internal::OpCooperativeMatrixApplyFunctionINTEL)
-_SPIRV_OP_INTERNAL(MaskedGatherINTEL, internal::OpMaskedGatherINTEL)
-_SPIRV_OP_INTERNAL(MaskedScatterINTEL, internal::OpMaskedScatterINTEL)
 _SPIRV_OP_INTERNAL(TaskSequenceAsyncINTEL, internal::OpTaskSequenceAsyncINTEL)
 _SPIRV_OP_INTERNAL(TaskSequenceCreateINTEL, internal::OpTaskSequenceCreateINTEL)
 _SPIRV_OP_INTERNAL(TaskSequenceGetINTEL, internal::OpTaskSequenceGetINTEL)
 _SPIRV_OP_INTERNAL(TaskSequenceReleaseINTEL,
                    internal::OpTaskSequenceReleaseINTEL)
 _SPIRV_OP_INTERNAL(TypeTaskSequenceINTEL, internal::OpTypeTaskSequenceINTEL)
-_SPIRV_OP_INTERNAL(ConvertHandleToImageINTEL,
-                   internal::ConvertHandleToImageINTEL)
-_SPIRV_OP_INTERNAL(ConvertHandleToSamplerINTEL,
-                   internal::ConvertHandleToSamplerINTEL)
-_SPIRV_OP_INTERNAL(ConvertHandleToSampledImageINTEL,
-                   internal::ConvertHandleToSampledImageINTEL)
 _SPIRV_OP_INTERNAL(FSigmoidINTEL, internal::FSigmoidINTEL)
 _SPIRV_OP_INTERNAL(ClampConvertFToFINTEL, internal::OpClampConvertFToFINTEL)
 _SPIRV_OP_INTERNAL(ClampStochasticRoundFToFINTEL,
